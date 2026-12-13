@@ -1,1 +1,1 @@
-{"type":"module","private":true,"scripts":{"test":"node --test format/parse.test.js src/lib.test.js src/strong.test.js","start":"python3 -m http.server 8080"}}
+{"type":"module","private":true,"scripts":{"test":"node --test format/parse.test.js src/lib.test.js src/strong.test.js src/sync.test.js worker/worker.test.js","start":"python3 -m http.server 8080"}}
