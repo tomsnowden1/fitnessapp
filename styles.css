@@ -39,6 +39,8 @@ nav button{flex:1;padding:8px 0 10px;color:var(--mut);font-size:12px;display:fle
 .set.wr.workout{grid-template-columns:34px 1fr 1fr 1fr 52px 42px}
 .set.time.workout{grid-template-columns:34px 1fr 1.6fr 52px 42px}
 .set.wr.template{grid-template-columns:34px 1fr 1fr 52px 36px}
+.set.dist.workout{grid-template-columns:34px 1fr 1fr 1fr 52px 42px}
+.set.dist.template{grid-template-columns:34px 1fr 1fr 52px 36px}
 .set.time.template{grid-template-columns:34px 1.6fr 52px 36px}
 .set.head{font-size:11px;color:var(--mut);text-align:center}
 .set.done{background:rgba(34,197,94,.18)}

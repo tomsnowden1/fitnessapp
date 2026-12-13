@@ -91,3 +91,12 @@ test('plate calculator', () => {
   assert.equal(platesPerSide(21, 20, plates).remainder, 1 - 0); // 0.5/side can't be made
   assert.ok(platesPerSide(10, 20, plates).error);
 });
+
+test('distance sets keep their distance and round-trip', () => {
+  const t = templateFromText('### Run\n- 2km in 10:30', library);
+  assert.equal(t.created[0].type, 'Distance');
+  const s = t.exercises[0].sets[0];
+  assert.deepEqual([s.distanceKm, s.timeSec], [2, 630]);
+  const ex = instantiate(t.exercises); ex[0].sets[0].done = true;
+  assert.match(toText({ exercises: ex }, t.created), /- 2km in 10:30/);
+});

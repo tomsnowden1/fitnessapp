@@ -64,8 +64,8 @@ export function parseWorkout(text) {
         type: { W: 'warmup', D: 'drop', F: 'failure' }[g.type] ?? 'normal',
         weight: parseWeight(g.weight),
         reps: parseReps(g.reps),
-        timeSec: g.time ? (g.time.endsWith('s') ? Number(g.time.slice(0, -1))
-          : g.time.split(':').reduce((a, b) => a * 60 + Number(b), 0)) : null,
+        timeSec: (g.time || g.dtime) ? (g.time?.endsWith('s') ? Number(g.time.slice(0, -1))
+          : (g.time || g.dtime).split(':').reduce((a, b) => a * 60 + Number(b), 0)) : null,
         distanceKm: g.dist ? Number(g.dist.slice(0, -2)) : null,
         rpe: g.rpe ? Number(g.rpe) : null,
         note: g.note ?? null,

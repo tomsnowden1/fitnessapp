@@ -1,6 +1,6 @@
 import { state, load, save, flush, seed, addPlanned, startWorkout, replaceAll } from './store.js';
 import {
-  uid, newSet, TYPES, fmtNum, fmtTime, parseTime, parseRepsText, fmtRepsPlan, fmtSet, previousSets,
+  uid, newSet, TYPES, fmtNum, fmtTime, fmtClock, parseTime, parseRepsText, fmtRepsPlan, fmtSet, previousSets,
   workoutVolume, toText, platesPerSide, findExercise,
 } from './lib.js';
 
@@ -12,6 +12,7 @@ const fmtDate = d => {
   return `${String(x.getDate()).padStart(2, '0')} ${MON[x.getMonth()]} ${x.getFullYear()}`;
 };
 const exById = id => state.exercises.find(e => e.id === id);
+const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const clone = o => JSON.parse(JSON.stringify(o));
 
 const ui = { tab: 'workout', editing: null /* 'active' | 'template' */, draft: null, search: '', part: '', open: {}, histOpen: null, modalResolve: null };
@@ -138,7 +139,7 @@ function exCard(w, e, i, m) {
   const type = lib.type;
   const prev = m === 'workout' ? previousSets(state.history, e.exId) : [];
   const hue = e.superset ? (e.superset.charCodeAt(0) - 65) * 67 + 190 : 0;
-  const cols = type === 'Time' ? 'time' : 'wr';
+  const cols = type === 'Time' ? 'time' : type === 'Distance' ? 'dist' : 'wr';
   let normalN = 0;
   const rows = e.sets.map((s, j) => {
     const label = { warmup: 'W', drop: 'D', failure: 'F' }[s.type] || String(++normalN);
@@ -147,7 +148,10 @@ function exCard(w, e, i, m) {
     const wPh = p?.weight != null ? fmtNum(p.weight) : (s.weight != null ? '' : '');
     const repPh = s.tMin != null ? fmtRepsPlan(s) : (p?.reps ?? '');
     let cells;
-    if (type === 'Time') {
+    if (type === 'Distance') {
+      cells = `<input class="in" data-f="distanceKm" data-s="${s.id}" inputmode="decimal" value="${fmtNum(s.distanceKm)}" placeholder="${p ? fmtNum(p.distanceKm) : 'km'}">
+        <input class="in" data-f="dtime" data-s="${s.id}" inputmode="numeric" value="${fmtClock(s.timeSec)}" placeholder="${p ? fmtClock(p.timeSec) : 'm:ss'}">`;
+    } else if (type === 'Time') {
       cells = `<input class="in" data-f="timeSec" data-s="${s.id}" inputmode="numeric" value="${s.timeSec != null ? fmtTime(s.timeSec) : ''}" placeholder="${p ? fmtTime(p.timeSec) : 's or m:ss'}">`;
     } else {
       const repVal = m === 'template' ? fmtRepsPlan(s) : (s.reps ?? '');
@@ -162,7 +166,7 @@ function exCard(w, e, i, m) {
       ${m === 'workout' ? `<button class="chk" data-act="set-done" data-e="${e.id}" data-s="${s.id}">✓</button>` : `<button class="icon" data-act="set-del" data-e="${e.id}" data-s="${s.id}">✕</button>`}
     </div>`;
   }).join('');
-  const heads = type === 'Time' ? ['SET', m === 'workout' ? 'PREVIOUS' : null, 'TIME', 'RPE'] : ['SET', m === 'workout' ? 'PREVIOUS' : null, type === 'Bodyweight' ? '+KG' : 'KG', 'REPS', 'RPE'];
+  const heads = type === 'Distance' ? ['SET', m === 'workout' ? 'PREVIOUS' : null, 'KM', 'TIME', 'RPE'] : type === 'Time' ? ['SET', m === 'workout' ? 'PREVIOUS' : null, 'TIME', 'RPE'] : ['SET', m === 'workout' ? 'PREVIOUS' : null, type === 'Bodyweight' ? '+KG' : 'KG', 'REPS', 'RPE'];
   return `<section class="ex" style="${e.superset ? `--ss:hsl(${hue} 80% 60%)` : ''}" data-ex="${e.id}">
     <div class="exhead"><div class="grow"><b class="exname">${esc(lib.name)}</b>${e.superset ? `<span class="ss">Superset ${e.superset}</span>` : ''}${e.restSec ? `<span class="pill">rest ${fmtTime(e.restSec)}</span>` : ''}</div>
       <button class="icon" data-act="ex-menu" data-e="${e.id}">⋯</button></div>
@@ -364,7 +368,7 @@ const H = {
   'ex-new': async () => { await exerciseForm(null); },
   'ex-edit': async el => { await exerciseForm(exById(el.dataset.id)); },
   'import-text': async () => {
-    const r = await ask(`<h3>Paste workout text</h3><label>Name<input class="txt" id="i-name" placeholder="e.g. Upper A"></label><label>Date (YYYY-MM-DD)<input class="txt" id="i-date" value="${new Date().toISOString().slice(0, 10)}"></label>
+    const r = await ask(`<h3>Paste workout text</h3><label>Name<input class="txt" id="i-name" placeholder="e.g. Upper A"></label><label>Date (YYYY-MM-DD)<input class="txt" id="i-date" value="${localToday()}"></label>
       <textarea class="txt" id="i-text" rows="10" placeholder="### Bench Press (Barbell)&#10;- 80 x 5 (x3)"></textarea>
       <div class="row end"><button class="btn ghost" data-act="m-cancel">Cancel</button><button class="btn" data-act="i-ok">Import</button></div>`);
     if (!r) return;
@@ -420,15 +424,17 @@ const H = {
     const e = findEx(el.dataset.e), s = findSet(e, el.dataset.s);
     const p = previousSets(state.history, e.exId)[+el.dataset.j];
     if (!p) return;
-    s.weight = p.weight; s.reps = p.reps; s.timeSec = p.timeSec; save();
+    s.weight = p.weight; s.reps = p.reps; s.timeSec = p.timeSec; s.distanceKm = p.distanceKm ?? null; save();
   },
   'set-done': el => {
     const e = findEx(el.dataset.e), s = findSet(e, el.dataset.s), type = exById(e.exId)?.type;
     if (!s.done) {
       const p = previousSets(state.history, e.exId)[e.sets.indexOf(s)];
-      if (type === 'Time') { if (s.timeSec == null) s.timeSec = p?.timeSec ?? null; if (s.timeSec == null) { toast('Enter the time first'); return; } }
+      if (type === 'Distance') { if (s.distanceKm == null || s.timeSec == null) { toast('Enter the distance and time first'); return; } }
+      else if (type === 'Time') { if (s.timeSec == null) s.timeSec = p?.timeSec ?? null; if (s.timeSec == null) { toast('Enter the time first'); return; } }
       else {
         if (s.weight == null && type === 'Weight & reps') s.weight = p?.weight ?? null;
+        if (s.reps == null && s.amrap) { toast('Enter how many reps you got'); return; }
         if (s.reps == null) s.reps = (s.tMin != null ? s.tMin : null) ?? p?.reps ?? null;
         if (s.reps == null || (type === 'Weight & reps' && s.weight == null)) { toast('Enter the numbers first'); return; }
         if (s.weight == null) s.weight = 0;
@@ -473,6 +479,8 @@ document.addEventListener('change', e => {
   const num = v => { const n = parseFloat(String(v).replace(',', '.')); return Number.isNaN(n) ? null : n; };
   if (f === 'weight') s.weight = num(el.value);
   else if (f === 'rpe') s.rpe = num(el.value);
+  else if (f === 'distanceKm') s.distanceKm = num(el.value);
+  else if (f === 'dtime') { s.timeSec = parseTime(el.value); el.value = fmtClock(s.timeSec); }
   else if (f === 'timeSec') { s.timeSec = parseTime(el.value); el.value = s.timeSec != null ? fmtTime(s.timeSec) : ''; }
   else if (f === 'reps') {
     if (mode() === 'template') {

@@ -4,7 +4,7 @@ import { parseWorkout } from '../format/parse.js';
 export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 const norm = s => String(s).trim().toLowerCase().replace(/\s+/g, ' ');
 
-export const TYPES = ['Weight & reps', 'Bodyweight', 'Time'];
+export const TYPES = ['Weight & reps', 'Bodyweight', 'Time', 'Distance'];
 
 export function findExercise(exercises, name) {
   const n = norm(name);
@@ -14,7 +14,7 @@ export function findExercise(exercises, name) {
 
 export function newSet(over = {}) {
   return { id: uid(), type: 'normal', weight: null, reps: null, tMin: null, tMax: null, amrap: false,
-    timeSec: null, rpe: null, note: null, done: false, ...over };
+    timeSec: null, distanceKm: null, rpe: null, note: null, done: false, ...over };
 }
 
 // Convert parser output into app exercises. Unknown names are added to the library (returned in `created`).
@@ -23,17 +23,18 @@ export function fromParsed(parsed, library) {
   const exercises = parsed.exercises.map(pe => {
     let ex = findExercise([...library, ...created], pe.name);
     if (!ex) {
+      const allDist = pe.sets.length && pe.sets.every(s => s.distanceKm != null);
       const allTime = pe.sets.length && pe.sets.every(s => s.timeSec != null);
       const allBW = pe.sets.length && pe.sets.every(s => s.weight?.bodyweight);
       ex = { id: uid(), name: pe.name, aliases: [], bodyPart: '', equipment: '', notes: '',
-        type: allTime ? 'Time' : allBW ? 'Bodyweight' : 'Weight & reps' };
+        type: allDist ? 'Distance' : allTime ? 'Time' : allBW ? 'Bodyweight' : 'Weight & reps' };
       created.push(ex);
     }
     const sets = pe.sets.map(s => newSet({
       type: s.type,
       weight: s.weight ? (s.weight.kg ?? s.weight.added) : null,
       tMin: s.reps?.min ?? null, tMax: s.reps?.max ?? null, amrap: !!s.reps?.amrap,
-      timeSec: s.timeSec, rpe: s.rpe, note: s.note,
+      timeSec: s.timeSec, distanceKm: s.distanceKm, rpe: s.rpe, note: s.note,
     }));
     return { id: uid(), exId: ex.id, restSec: pe.restSec, superset: pe.superset, note: pe.note, sets };
   });
@@ -59,6 +60,7 @@ export function fmtTime(sec) {
   if (sec == null) return '';
   return sec < 60 ? `${sec}s` : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 }
+export const fmtClock = sec => sec == null ? '' : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 export function parseTime(str) {
   const t = String(str).trim();
   if (!t) return null;
@@ -77,6 +79,7 @@ export const fmtRepsPlan = s => s.tMin == null ? '' :
 // Short "80×5" style text for the Previous column.
 export function fmtSet(s, type) {
   if (type === 'Time') return fmtTime(s.timeSec);
+  if (type === 'Distance') return `${fmtNum(s.distanceKm)}km ${fmtClock(s.timeSec)}`;
   const w = s.weight;
   const wt = type === 'Bodyweight' ? (!w ? 'BW' : w > 0 ? `BW+${fmtNum(w)}` : `BW${fmtNum(w)}`) : fmtNum(w ?? 0);
   return `${wt}×${s.reps ?? '?'}`;
@@ -93,7 +96,7 @@ export function workoutVolume(workout, library) {
   let v = 0;
   for (const e of workout.exercises) {
     const type = library.find(x => x.id === e.exId)?.type;
-    if (type === 'Time') continue;
+    if (type === 'Time' || type === 'Distance') continue;
     for (const s of e.sets) if (s.done && s.type !== 'warmup' && s.reps) v += Math.max(0, s.weight || 0) * s.reps;
   }
   return Math.round(v);
@@ -118,6 +121,7 @@ export function toText(workout, library, { plan = false, summary = null } = {}) 
       const pre = { warmup: 'W ', drop: 'D ', failure: 'F ' }[s.type] || '';
       let body;
       if (type === 'Time') body = fmtTime(s.timeSec);
+      else if (type === 'Distance') body = `${fmtNum(s.distanceKm)}km in ${fmtClock(s.timeSec)}`;
       else {
         const w = s.weight;
         const wt = type === 'Bodyweight' ? (!w ? 'BW' : w > 0 ? `BW+${fmtNum(w)}` : `BW${fmtNum(w)}`) : fmtNum(w ?? 0);

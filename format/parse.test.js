@@ -65,6 +65,7 @@ test('done workout with summary, assisted/weighted BW, notes, drop sets', () => 
   assert.deepEqual(w.exercises[0].sets[1].weight, { bodyweight: true, added: -20 });
   assert.equal(w.exercises[0].sets[2].type, 'drop');
   assert.equal(w.exercises[1].sets[0].distanceKm, 2);
+  assert.equal(w.exercises[1].sets[0].timeSec, 630);
   assert.equal(w.exercises[1].sets[1].timeSec, 90);
 });
 
