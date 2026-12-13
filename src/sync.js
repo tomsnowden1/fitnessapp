@@ -3,7 +3,7 @@
 import { templateFromText, findExercise, toText, workoutVolume, uid, fmtNum, fmtTime } from './lib.js';
 import { personalRecords } from './stats.js';
 
-export const SYNC_URL = 'https://gymlog-sync.tomsnowden1.workers.dev';
+export const SYNC_URL = 'https://gymlog-sync.tom-snowden1.workers.dev';
 
 export function syncState(state) {
   state.sync ||= { queue: [], lastOk: null, lastPull: null, lastError: null };
