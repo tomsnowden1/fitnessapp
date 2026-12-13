@@ -127,6 +127,15 @@ pre{white-space:pre-wrap;color:var(--mut)}
 /* hold-and-drag: the picked-up card lifts a little */
 .ex{transition:transform .15s ease,box-shadow .15s ease}
 .ex.dragging{transform:scale(1.02)}
+/* v8: workout stats strip, live PR lines, finish summary, exercise chart, backups */
+.wstat{display:flex;gap:18px;color:var(--mut);font-size:14px;padding:0 2px 4px;font-variant-numeric:tabular-nums}.wstat b{color:var(--tx)}
+.prline{margin:0 2px 4px 40px;padding:3px 10px;border-radius:8px;background:rgba(245,158,11,.16);color:var(--warn);font-size:13px}
+.note{cursor:pointer}.note.faint{font-style:italic;opacity:.7}
+.sumgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 4px}
+.sumgrid div{background:var(--card2);border-radius:10px;padding:10px 6px;text-align:center}.sumgrid b{display:block;font-size:20px}.sumgrid span{font-size:12px;color:var(--mut)}
+.prrow{display:flex;gap:10px;align-items:center;background:rgba(245,158,11,.14);border-radius:10px;padding:8px 12px;margin:6px 0}.prrow>span{font-size:22px;display:inline-block}
+.echart{width:100%;height:auto;background:var(--card2);border-radius:10px;margin:2px 0 4px}
+.bkrow{padding:4px 0}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
 }
