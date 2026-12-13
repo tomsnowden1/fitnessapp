@@ -8,8 +8,9 @@ const library = JSON.parse(readFileSync(new URL('../data/exercises.json', import
 const planned = JSON.parse(readFileSync(new URL('../data/planned/index.json', import.meta.url)));
 const read = f => readFileSync(new URL('../data/planned/' + f, import.meta.url), 'utf8');
 
-test('seed library has the 34 Notion exercises and old cable-row name resolves', () => {
-  assert.equal(library.length, 34);
+test('seed library has the 34 Notion exercises plus Strong ones and old cable-row name resolves', () => {
+  assert.ok(library.length > 34);
+  assert.equal(library[33].name, 'Leg Press (Machine)'); // first 34 are the Notion seeds, the rest come from Strong history
   assert.equal(findExercise(library, 'Seated Row (Cable)').name, 'Seated Row (Machine)');
   assert.equal(findExercise(library, 'standing shoulder press').name, 'Standing Shoulder Press (Dumbbell)');
 });
@@ -99,4 +100,12 @@ test('distance sets keep their distance and round-trip', () => {
   assert.deepEqual([s.distanceKm, s.timeSec], [2, 630]);
   const ex = instantiate(t.exercises); ex[0].sets[0].done = true;
   assert.match(toText({ exercises: ex }, t.created), /- 2km in 10:30/);
+});
+
+test('Strong spellings resolve to library exercises (incl. trailing spaces)', () => {
+  for (const [strong, canon] of [['Shoulder Press (Standing)', 'Standing Shoulder Press (Dumbbell)'],
+    ['Tricep Cable Pull Down (one arm) ', 'Tricep Pushdown (Cable)'], ['Seated Leg Press (Machine)', 'Leg Press (Machine)'],
+    ['Calf Press on Seated Leg Press', 'Calf Press (Machine)'], ['Incline DB Curl', 'Incline Curl (Dumbbell)']])
+    assert.equal(findExercise(library, strong)?.name, canon, strong);
+  assert.equal(new Set(library.map(e => e.name.toLowerCase())).size, library.length, 'no duplicate names');
 });

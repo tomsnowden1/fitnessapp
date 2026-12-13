@@ -1,5 +1,7 @@
 // Local-first storage: one JSON blob in localStorage. No network except loading bundled seed files.
-import { uid, templateFromText, instantiate } from './lib.js';
+import { uid, templateFromText, instantiate, findExercise } from './lib.js';
+
+const LIB_VERSION = 2; // bump when data/exercises.json gains exercises
 
 const KEY = 'gymlog.v1';
 export const state = {
@@ -39,7 +41,7 @@ export function replaceAll(data) {
 
 // First run: exercise library from Notion + the three Planned workouts.
 export async function seed() {
-  if (state.seeded) return;
+  if (state.seeded) return syncLibrary();
   const get = async p => (await fetch(p)).json();
   state.exercises = await get('data/exercises.json');
   const plans = await get('data/planned/index.json');
@@ -48,6 +50,21 @@ export async function seed() {
     addPlanned(p.title, p.date, p.coach, text);
   }
   state.seeded = true;
+  state.libVersion = LIB_VERSION;
+  flush();
+}
+
+// Existing installs: add new bundled exercises and aliases. Never overwrites your own edits or deletes anything.
+async function syncLibrary() {
+  if ((state.libVersion || 1) >= LIB_VERSION) return;
+  const seedList = await (await fetch('data/exercises.json')).json();
+  for (const s of seedList) {
+    const mine = state.exercises.find(e => e.id === s.id && e.name === s.name) || findExercise(state.exercises, s.name);
+    if (!mine) { state.exercises.push({ ...s, id: state.exercises.some(e => e.id === s.id) ? uid() : s.id }); continue; }
+    const have = new Set([mine.name, ...mine.aliases].map(a => a.trim().toLowerCase()));
+    for (const a of s.aliases) if (!have.has(a.trim().toLowerCase()) && !findExercise(state.exercises, a)) mine.aliases.push(a);
+  }
+  state.libVersion = LIB_VERSION;
   flush();
 }
 

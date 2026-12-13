@@ -7,10 +7,11 @@ Personal Strong-style gym logger. It is a home-screen web app (PWA) that works o
 ## What Phase 2 does
 
 - Installable to the Android home screen, works with no signal, data stored on the phone (no syncing yet).
-- Exercise library you can edit, seeded from the Notion Exercises database (34 exercises).
+- Exercise library you can edit, seeded from the Notion Exercises database (34 exercises), plus about 145 more taken from the Strong history export, using Strong's names (Strong's own spellings are kept as aliases).
 - Templates and folders, plus "Start empty workout".
 - Previous session's numbers next to each set (tap to copy them in).
-- Add/remove sets; warm-up, drop and failure set types; RPE; supersets; reorder exercises mid-workout (⋯ menu).
+- Add sets, swipe a set left to delete it (with Undo); warm-up, drop and failure set types; supersets.
+- Reorder exercises mid-workout: hold an exercise's name, then drag (or ⋯ menu, Reorder exercises).
 - Plate calculator (⋯ menu on an exercise; bar weight and plates in Settings). kg only. No rest timer.
 - The three Planned workouts from Notion (Community, Calisthenics, Condo) are bundled in `data/planned/` and load as Planned workouts. You can paste more from Notion under Settings > Import a workout from text.
 - Backup and restore as a file (Settings).
