@@ -15,6 +15,7 @@ const CSV = `﻿Date,Timezone,Workout,Workout Duration (s),Group,Exercise,Set,We
 2026-12-01 07:00:00,Asia/Singapore (+08:00) [device],Upper,3600,,Plank,1,,,,,90,,"Felt good, slept well",
 2026-12-01 07:00:00,Asia/Singapore (+08:00) [device],Upper,3600,,Standing Shoulder Press (DB) ,1,20,10,,,,,"Felt good, slept well",
 2026-12-01 07:00:00,Asia/Singapore (+08:00) [device],Upper,3600,,Incline Bench Press (Barbell),1,50,10,,,,,"Felt good, slept well",
+2026-12-01 07:00:00,Asia/Singapore (+08:00) [device],Upper,3600,,Pull Up,1,0,8,,,,,"Felt good, slept well",
 2026-12-08 18:30:00,Australia/Sydney (+11:00),Upper,2700,,Bench Press (Barbell),1,85,3,,,,,,
 2026-12-08 18:30:00,Australia/Sydney (+11:00),Upper,2700,,Bench Press (Barbell),2,70,10,,,,,,
 2026-12-08 18:30:00,Australia/Sydney (+11:00),Upper,2700,,Cycling (Indoor),1,,,,5000,1200,,,
@@ -22,7 +23,7 @@ const CSV = `﻿Date,Timezone,Workout,Workout Duration (s),Group,Exercise,Set,We
 
 test('CSV parser handles BOM, quotes and commas inside quotes', () => {
   const rows = parseCsv(CSV);
-  assert.equal(rows.length, 9);
+  assert.equal(rows.length, 10);
   assert.equal(rows[0].Date, '2026-12-01 07:00:00');
   assert.equal(rows[0]['Workout Notes'], 'Felt good, slept well');
   assert.equal(parseCsv('a,b\n"x ""y""",2\n')[0].a, 'x "y"');
@@ -40,7 +41,7 @@ test('rows group into workouts, exercises and sets', () => {
   assert.equal(a.name, 'Upper');
   assert.equal(a.endedAt - a.startedAt, 3600 * 1000);
   assert.equal(a.note, 'Felt good, slept well');
-  assert.deepEqual(a.exercises.map(e => e.name), ['Bench Press (Barbell)', 'Pull Up', 'Plank', 'Standing Shoulder Press (DB)', 'Incline Bench Press (Barbell)']);
+  assert.deepEqual(a.exercises.map(e => e.name), ['Bench Press (Barbell)', 'Pull Up', 'Plank', 'Standing Shoulder Press (DB)', 'Incline Bench Press (Barbell)', 'Pull Up']);
   assert.deepEqual(a.exercises[0].sets.map(s => [s.weight, s.reps]), [[60, 8], [80, 5]]);
   assert.equal(a.exercises[2].sets[0].timeSec, 90);
   assert.equal(b.exercises[1].sets[0].distanceKm, 5);
@@ -90,6 +91,7 @@ test('personal records and weekly volume', () => {
   assert.equal(bench.sessions, 2);
   assert.equal(prs.find(p => p.name === 'Plank').rec.longest.value, 90);
   assert.equal(prs.find(p => p.name === 'Pull Up').rec.reps.value, 10);
+  assert.equal(prs.find(p => p.name === 'Pull Up').sessions, 1, 'two blocks in one workout = one session');
   assert.equal(e1rm(100, 15), null);
   const weeks = weeklyVolume(added, lib, 3, Date.parse('2026-12-10T12:00:00Z'));
   assert.equal(weeks.length, 3);

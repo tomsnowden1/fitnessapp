@@ -524,6 +524,8 @@ async function importStrong(file) {
   const head = Object.keys(rows[0] || {});
   if (!head.includes('Date') || !(head.includes('Exercise') || head.includes('Exercise Name'))) { toast("That doesn't look like a Strong export"); return; }
   if (head.some(h => /lb/i.test(h))) { await ask(`<h3>Pounds export</h3><p>This file is in pounds. Gym Log is kg only: in Strong, switch units to kg, export again, and pick that file.</p><div class="row end"><button class="btn" data-act="m-cancel">OK</button></div>`); return; }
+  // Older Strong exports have a plain "Weight" column with no unit, so ask rather than guess.
+  if (!head.includes('Weight (kg)') && head.includes('Weight') && !await confirmBox('Older Strong export', "This file doesn't say which unit its weights are in. Were you using kg in Strong? If they were pounds, cancel, switch Strong to kg and export again.", 'Yes, kg')) return;
   const { workouts } = groupWorkouts(rows);
   if (!workouts.length) { toast('No workouts found in that file'); return; }
   const plan = planMatches(workouts, state.exercises);

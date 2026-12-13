@@ -18,10 +18,11 @@ export function personalRecords(history, library) {
       const ex = library.find(x => x.id === e.exId);
       if (!ex) continue;
       let r = out.get(ex.id);
-      if (!r) { r = { exId: ex.id, name: ex.name, type: ex.type, sessions: 0, sets: 0, last: 0, rec: {} }; out.set(ex.id, r); }
+      if (!r) { r = { exId: ex.id, name: ex.name, type: ex.type, sessions: 0, sets: 0, last: 0, lastW: null, rec: {} }; out.set(ex.id, r); }
       const sets = e.sets.filter(working);
       if (!sets.length) continue;
-      r.sessions++; r.sets += sets.length; r.last = Math.max(r.last, w.startedAt);
+      if (r.lastW !== w) { r.sessions++; r.lastW = w; } // an exercise can appear twice in one workout: count it once
+      r.sets += sets.length; r.last = Math.max(r.last, w.startedAt);
       for (const s of sets) {
         if (ex.type === 'Time') bump(r.rec, 'longest', s.timeSec, s, w.startedAt);
         else if (ex.type === 'Distance') {
@@ -37,7 +38,7 @@ export function personalRecords(history, library) {
       }
     }
   }
-  return [...out.values()].filter(r => r.sessions);
+  return [...out.values()].filter(r => r.sessions).map(({ lastW, ...r }) => r);
 }
 
 // Monday 00:00 local time of the week containing t.
