@@ -308,7 +308,7 @@ function addExercises(replaceEid = null) {
 async function replaceExercise(eid, exId) {
   const w = cur(), e = findEx(eid);
   if (!e || e.exId === exId) { closeModal(); return; }
-  if (e.sets.some(s => s.done)) { closeModal(); if (!await confirmBox('Replace exercise?', 'Sets you have ticked on this exercise will be cleared.', 'Replace')) return; }
+  if (e.sets.some(s => s.done || s.weight != null || s.reps != null || s.timeSec != null || s.distanceKm != null)) { closeModal(); if (!await confirmBox('Replace exercise?', 'The numbers you have entered for this exercise will be cleared.', 'Replace')) return; }
   e.exId = exId;
   e.sets = e.sets.map(s => newSet({ type: s.type, tMin: s.tMin, tMax: s.tMax, amrap: s.amrap }));
   closeModal(); save(); M.after(`.ex[data-ex="${e.id}"]`, 'fx-in'); toast(`Now ${exById(exId).name}`);
@@ -537,7 +537,7 @@ const H = {
     if (!await confirmBox('Restore this backup?', `${fmtDate(at)}: ${d.history.length} workouts, ${d.exercises.length} exercises. This replaces what is on this phone now.`, 'Restore', true)) return;
     replaceAll(d); toast('Restored'); ui.editing = null;
   },
-  'pick-new': async () => { closeModal(); const ex = await exerciseForm(null); if (ex && ex !== 'deleted') pushExercise(ex.id); },
+  'pick-new': async () => { const rep = ui.replace; closeModal(); const ex = await exerciseForm(null); if (ex && ex !== 'deleted') { if (rep) await replaceExercise(rep, ex.id); else pushExercise(ex.id); } },
   'ex-menu': el => exMenu(el.dataset.e),
   'set-add': el => {
     const e = findEx(el.dataset.e), last = e.sets[e.sets.length - 1];
