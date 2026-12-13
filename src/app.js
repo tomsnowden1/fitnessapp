@@ -3,6 +3,8 @@ import {
   uid, newSet, TYPES, fmtNum, fmtTime, fmtClock, parseTime, parseRepsText, fmtRepsPlan, fmtSet, previousSets,
   workoutVolume, toText, platesPerSide, findExercise,
 } from './lib.js';
+import { parseCsv, groupWorkouts, planMatches, buildHistory } from './strong.js';
+import { personalRecords, weeklyVolume, exerciseSessions, e1rm } from './stats.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,7 +17,7 @@ const exById = id => state.exercises.find(e => e.id === id);
 const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const clone = o => JSON.parse(JSON.stringify(o));
 
-const ui = { reorder: false, tab: 'workout', editing: null /* 'active' | 'template' */, draft: null, search: '', part: '', open: {}, histOpen: null, modalResolve: null };
+const ui = { reorder: false, tab: 'workout', editing: null /* 'active' | 'template' */, draft: null, search: '', part: '', open: {}, histOpen: null, modalResolve: null, histLimit: 40, statWeeks: 12, statQ: '', statWeek: null };
 
 /* ---------- small modal helpers ---------- */
 function modal(html) { $('#modal').innerHTML = `<div class="sheet-bg" data-act="m-cancel"></div><div class="sheet">${html}</div>`; $('#modal').hidden = false; }
@@ -50,13 +52,13 @@ function render() {
 }
 
 function renderNav() {
-  const tabs = [['workout', '🏋️', 'Workout'], ['history', '🕘', 'History'], ['exercises', '📚', 'Exercises'], ['settings', '⚙️', 'Settings']];
+  const tabs = [['workout', '🏋️', 'Workout'], ['history', '🕘', 'History'], ['exercises', '📚', 'Exercises'], ['stats', '📈', 'Stats'], ['settings', '⚙️', 'Settings']];
   const bar = state.active ? `<div class="resume" data-act="resume"><span>Workout in progress · <b id="clock2"></b></span><span>Resume ›</span></div>` : '';
   return bar + `<nav>${tabs.map(([k, i, l]) => `<button class="${ui.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}"><span>${i}</span>${l}</button>`).join('')}</nav>`;
 }
 
 function renderTab() {
-  return { workout: tabWorkout, history: tabHistory, exercises: tabExercises, settings: tabSettings }[ui.tab]();
+  return { workout: tabWorkout, history: tabHistory, exercises: tabExercises, stats: tabStats, settings: tabSettings }[ui.tab]();
 }
 
 /* Workout tab: start, planned, folders/templates */
@@ -87,14 +89,16 @@ function tabWorkout() {
 
 /* History */
 function tabHistory() {
-  const list = [...state.history].sort((a, b) => b.endedAt - a.endedAt);
+  const all = [...state.history].sort((a, b) => b.endedAt - a.endedAt);
+  const list = all.slice(0, ui.histLimit);
+  const more = all.length > list.length ? `<button class="btn big ghost" data-act="hist-more">Show more (${all.length - list.length} older)</button>` : '';
   return `<header><h1>History</h1></header><main>${list.map(w => {
     const open = ui.histOpen === w.id;
     return `<div class="card col"><div class="row between" data-act="hist-toggle" data-id="${w.id}">
-      <div><b>${esc(w.name)}</b><div class="sub">${fmtDate(w.startedAt)} · ${Math.max(1, Math.round((w.endedAt - w.startedAt) / 60000))} min · ${workoutVolume(w, state.exercises).toLocaleString('en-AU')} kg</div></div><span>${open ? '▾' : '▸'}</span></div>
+      <div><b>${esc(w.name)}</b>${w.source === 'strong' ? '<span class="pill">Strong</span>' : ''}<div class="sub">${fmtDate(w.startedAt)} · ${Math.max(1, Math.round((w.endedAt - w.startedAt) / 60000))} min · ${workoutVolume(w, state.exercises).toLocaleString('en-AU')} kg</div></div><span>${open ? '▾' : '▸'}</span></div>
       ${open ? `<div class="hist">${w.exercises.map(e => `<div><b>${esc(exById(e.exId)?.name)}</b><div class="sub">${e.sets.filter(s => s.done).map(s => `${{ warmup: 'W ', drop: 'D ', failure: 'F ' }[s.type] || ''}${fmtSet(s, exById(e.exId)?.type)}`).join(' · ')}</div></div>`).join('')}
       <div class="row"><button class="btn small ghost" data-act="hist-copy" data-id="${w.id}">Copy as text</button><button class="btn small ghost" data-act="hist-template" data-id="${w.id}">Save as template</button><button class="btn small ghost" data-act="hist-again" data-id="${w.id}">Repeat</button><button class="btn small dangerbtn" data-act="hist-del" data-id="${w.id}">Delete</button></div></div>` : ''}</div>`;
-  }).join('') || '<div class="sub pad">No workouts yet. Finish one and it shows up here.</div>'}</main>`;
+  }).join('') || '<div class="sub pad">No workouts yet. Finish one and it shows up here.</div>'}${more}</main>`;
 }
 
 /* Exercise library */
@@ -117,12 +121,15 @@ function tabSettings() {
       <label>Plates you have, kg per plate<input class="txt" id="set-plates" value="${state.settings.plates.join(', ')}"></label></div>
     <div class="card col"><b>Import a workout from text</b><div class="sub">Paste a Planned workout body from Notion (the ### Exercise format). It becomes a Planned workout.</div>
       <button class="btn" data-act="import-text">Paste workout text</button></div>
+    <div class="card col"><b>Import Strong history</b><div class="sub">In Strong: Profile > Settings > Export Strong data, then pick the CSV file here. kg only. Safe to run again with a newer export: workouts already imported are skipped.</div>
+      <button class="btn" data-act="strong-pick">Choose Strong CSV</button>
+      <input type="file" id="strong-file" accept=".csv,text/csv,text/comma-separated-values" hidden></div>
     <div class="card col"><b>Backup</b><div class="sub">Your data lives only on this phone. Save a backup file now and then.</div>
       <div class="row"><button class="btn" data-act="export">Save backup</button><button class="btn ghost" data-act="import-file">Restore backup</button></div>
       <input type="file" id="file" accept="application/json" hidden></div>
     <div class="card col"><b>Storage</b><div class="sub" id="persist">Checking…</div><button class="btn ghost" data-act="persist">Ask the phone to keep my data</button></div>
     <div class="card col"><b>Danger zone</b><button class="btn dangerbtn" data-act="reset">Erase everything on this phone</button></div>
-    <div class="sub pad">Gym Log · Phase 2 · kg only</div></main>`;
+    <div class="sub pad">Gym Log · Phase 3 · kg only</div></main>`;
 }
 
 /* ---------- workout / template editor ---------- */
@@ -391,7 +398,14 @@ const H = {
     a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' }));
     const d = new Date(); a.download = `gym-log-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`; a.click();
   },
-  'import-file': () => $('#file').click(),
+  // Listen on the input itself: the screen re-renders after this click, so a change event wouldn't reach document.
+  'import-file': () => { const f = $('#file'); f.onchange = () => importFile(f.files[0]); f.click(); },
+  'strong-pick': () => { const f = $('#strong-file'); f.onchange = () => importStrong(f.files[0]); f.click(); },
+  'strong-ok': () => closeModal(Object.fromEntries([...document.querySelectorAll('[data-strong]')].map(x => [x.dataset.strong, x.value]))),
+  'hist-more': () => { ui.histLimit += 100; },
+  'stat-weeks': el => { ui.statWeeks = +el.dataset.w; ui.statWeek = null; },
+  'stat-bar': el => { ui.statWeek = ui.statWeek === +el.dataset.t ? null : +el.dataset.t; },
+  'stat-ex': el => exerciseStats(el.dataset.id),
   persist: async () => { const ok = navigator.storage?.persist ? await navigator.storage.persist() : false; toast(ok ? 'Done: the phone will keep your data' : 'The phone did not agree (it may still be fine)'); persistInfo(); },
   reset: async () => { if (await confirmBox('Erase everything?', 'All workouts, templates and exercises on this phone will be deleted.', 'Erase', true)) { localStorage.removeItem('gymlog.v1'); location.reload(); } },
   /* editor */
@@ -478,7 +492,7 @@ document.addEventListener('change', e => {
   if (el.id === 'ex-search') return;
   if (el.id === 'set-bar') { state.settings.bar = parseFloat(el.value) || 20; save(); return; }
   if (el.id === 'set-plates') { const p = el.value.split(/[ ,;]+/).map(Number).filter(n => n > 0); if (p.length) state.settings.plates = p; save(); return; }
-  if (el.id === 'file') { importFile(el.files[0]); return; }
+  if (el.id === 'file' || el.id === 'strong-file') return; // handled by the input's own onchange
   if (!f) return;
   const w = cur(); if (!w) return;
   if (f === 'wname') { w.name = el.value; save(); return; }
@@ -499,8 +513,100 @@ document.addEventListener('change', e => {
   save();
 });
 document.addEventListener('input', e => {
+  if (e.target.id === 'stat-q') { ui.statQ = e.target.value; const pos = e.target.selectionStart; render(); const i = $('#stat-q'); i.focus(); i.setSelectionRange(pos, pos); return; }
   if (e.target.id === 'ex-search') { ui.search = e.target.value; const pos = e.target.selectionStart; render(); const i = $('#ex-search'); i.focus(); i.setSelectionRange(pos, pos); }
 });
+/* ---------- Strong CSV import ---------- */
+async function importStrong(file) {
+  if (!file) return;
+  let rows;
+  try { rows = parseCsv(await file.text()); } catch (err) { toast('Could not read that file'); return; }
+  const head = Object.keys(rows[0] || {});
+  if (!head.includes('Date') || !(head.includes('Exercise') || head.includes('Exercise Name'))) { toast("That doesn't look like a Strong export"); return; }
+  if (head.some(h => /lb/i.test(h))) { await ask(`<h3>Pounds export</h3><p>This file is in pounds. Gym Log is kg only: in Strong, switch units to kg, export again, and pick that file.</p><div class="row end"><button class="btn" data-act="m-cancel">OK</button></div>`); return; }
+  // Older Strong exports have a plain "Weight" column with no unit, so ask rather than guess.
+  if (!head.includes('Weight (kg)') && head.includes('Weight') && !await confirmBox('Older Strong export', "This file doesn't say which unit its weights are in. Were you using kg in Strong? If they were pounds, cancel, switch Strong to kg and export again.", 'Yes, kg')) return;
+  const { workouts } = groupWorkouts(rows);
+  if (!workouts.length) { toast('No workouts found in that file'); return; }
+  const plan = planMatches(workouts, state.exercises);
+  const have = new Set(state.history.map(h => h.importKey).filter(Boolean));
+  const fresh = workouts.filter(w => !have.has(w.key));
+  if (!fresh.length) { toast(`Nothing new: all ${workouts.length} workouts are already imported`); return; }
+  const matched = plan.filter(p => p.exId), todo = plan.filter(p => !p.exId);
+  const lib = state.exercises.filter(x => !x.archived).sort((a, b) => a.name.localeCompare(b.name));
+  const select = p => `<select class="txt" data-strong="${esc(p.name)}">
+      <option value="new" ${p.likely ? '' : 'selected'}>➕ Add as a new exercise</option>
+      ${p.suggestion ? `<option value="${p.suggestion}" ${p.likely ? 'selected' : ''}>= ${esc(exById(p.suggestion).name)}</option>` : ''}
+      <optgroup label="Same as…">${lib.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</optgroup></select>`;
+  const first = fmtDate(fresh[0].startedAt), last = fmtDate(fresh[fresh.length - 1].startedAt);
+  const choices = await ask(`<h3>Import from Strong</h3>
+    <p>${fresh.length} workouts, ${first} to ${last}${fresh.length < workouts.length ? ` (${workouts.length - fresh.length} already imported, skipped)` : ''}.</p>
+    <p class="sub">${matched.length} of ${plan.length} exercise names match your library already.${todo.length ? ` Check the ${todo.length} below: keep "Add as a new exercise", or pick the library exercise it is the same as (the Strong name is then remembered as an alias). Variants like incline or close-grip are best kept separate so their records stay separate.` : ''}</p>
+    ${todo.length ? `<div class="strongmap">${todo.map(p => `<div class="sm"><b>${esc(p.name)}</b><span class="sub">${p.sets} sets · last ${fmtDate(p.last)} · ${esc(p.type)}</span>${select(p)}</div>`).join('')}</div>` : ''}
+    <div class="row end"><button class="btn ghost" data-act="m-cancel">Cancel</button><button class="btn" data-act="strong-ok">Import ${fresh.length} workouts</button></div>`);
+  if (!choices) return;
+  const r = buildHistory(workouts, plan, choices, state.exercises, state.history);
+  state.history.push(...r.added);
+  flush();
+  ui.tab = 'history'; ui.histOpen = null; render();
+  toast(`Imported ${r.added.length} workouts${r.created.length ? ` · ${r.created.length} new exercises` : ''}`);
+}
+
+/* ---------- Stats: weekly volume + personal records ---------- */
+const fmtKg = n => `${Math.round(n).toLocaleString('en-AU')} kg`;
+const PR_LABEL = { heaviest: 'Heaviest', e1rm: 'Best est. 1RM', setVolume: 'Best set volume', reps: 'Most reps', added: 'Most added weight', longest: 'Longest', distance: 'Longest distance', pace: 'Fastest pace' };
+function prValue(k, rec) {
+  const v = rec.value, s = rec.set;
+  if (k === 'heaviest') return `${fmtNum(v)} kg × ${s.reps}`;
+  if (k === 'e1rm') return `${fmtNum(Math.round(v * 2) / 2)} kg (${fmtNum(s.weight)}×${s.reps})`;
+  if (k === 'setVolume') return `${fmtKg(v)} (${fmtNum(s.weight)}×${s.reps})`;
+  if (k === 'reps') return `${v}${s.weight ? ` @ ${fmtNum(s.weight)} kg` : ''}`;
+  if (k === 'added') return `+${fmtNum(v)} kg × ${s.reps}`;
+  if (k === 'longest') return fmtTime(v);
+  if (k === 'distance') return `${fmtNum(v)} km`;
+  if (k === 'pace') { const sec = Math.round(1 / v); return `${fmtClock(sec)} /km`; }
+  return String(v);
+}
+const headline = r => { const k = { 'Weight & reps': 'e1rm', Bodyweight: 'reps', Time: 'longest', Distance: 'distance' }[r.type]; const rec = r.rec[k] || r.rec.heaviest; return rec ? `${PR_LABEL[r.rec[k] ? k : 'heaviest']}: ${prValue(r.rec[k] ? k : 'heaviest', rec)}` : ''; };
+
+function tabStats() {
+  if (!state.history.length) return `<header><h1>Stats</h1></header><main><div class="sub pad">No workouts yet. Finish one, or import your Strong history in Settings.</div></main>`;
+  const weeks = weeklyVolume(state.history, state.exercises, ui.statWeeks);
+  const max = Math.max(1, ...weeks.map(w => w.volume));
+  const sel = weeks.find(w => w.start === ui.statWeek) || weeks[weeks.length - 1];
+  const done = weeks.filter(w => w.workouts);
+  const avg = done.length ? done.reduce((n, w) => n + w.volume, 0) / done.length : 0;
+  const bars = weeks.map(w => `<button class="vbar ${w.start === sel.start ? 'on' : ''}" data-act="stat-bar" data-t="${w.start}" title="Week of ${fmtDate(w.start)}: ${fmtKg(w.volume)}"><i style="height:${w.volume ? Math.max(3, w.volume / max * 100) : 0}%"></i></button>`).join('');
+  const q = ui.statQ.toLowerCase();
+  const prs = personalRecords(state.history, state.exercises).filter(r => !q || r.name.toLowerCase().includes(q)).sort((a, b) => b.last - a.last);
+  return `<header><h1>Stats</h1></header><main>
+    <div class="row between"><h2>Weekly volume</h2><span class="chips">${[[12, '12 wk'], [26, '6 mo'], [52, '1 yr']].map(([n, l]) => `<button class="chip ${ui.statWeeks === n ? 'on' : ''}" data-act="stat-weeks" data-w="${n}">${l}</button>`).join('')}</span></div>
+    <div class="card col"><div class="sub">Week of ${fmtDate(sel.start)}</div>
+      <div class="stat"><b>${fmtKg(sel.volume)}</b><span class="sub">${sel.workouts} workout${sel.workouts === 1 ? '' : 's'} · ${sel.sets} sets</span></div>
+      <div class="vchart" style="--n:${weeks.length}">${bars}</div>
+      <div class="row between sub"><span>${fmtDate(weeks[0].start)}</span><span>Average week (when you trained): ${fmtKg(avg)}</span></div>
+      <div class="sub">Volume = kg × reps on weighted sets, warm-ups left out. Tap a bar for that week.</div></div>
+    <h2>Personal records</h2>
+    <input class="txt" id="stat-q" placeholder="Search ${prs.length} exercises" value="${esc(ui.statQ)}">
+    ${prs.map(r => `<div class="card" data-act="stat-ex" data-id="${r.exId}"><div class="grow"><b>${esc(r.name)}</b><div class="sub">${esc(headline(r))}</div><div class="sub">${r.sessions} sessions · last ${fmtDate(r.last)}</div></div><span>›</span></div>`).join('')}
+  </main>`;
+}
+
+function exerciseStats(exId) {
+  const ex = exById(exId);
+  const r = personalRecords(state.history.filter(w => w.exercises.some(e => e.exId === exId)), state.exercises).find(x => x.exId === exId);
+  const sessions = exerciseSessions(state.history, exId).slice(0, 15);
+  const recs = r ? Object.entries(r.rec) : [];
+  modal(`<h3>${esc(ex.name)}</h3>
+    ${recs.length ? `<table class="prt">${recs.map(([k, v]) => `<tr><td>${PR_LABEL[k]}</td><td><b>${esc(prValue(k, v))}</b></td><td class="sub">${fmtDate(v.at)}</td></tr>`).join('')}</table>` : '<p class="sub">No records yet.</p>'}
+    <h2>Recent sessions</h2>
+    <div class="hist">${sessions.map(s => {
+      const best = ex.type === 'Weight & reps' ? Math.max(0, ...s.sets.map(x => e1rm(x.weight, x.reps) || 0)) : 0;
+      return `<div><b>${fmtDate(s.at)}</b> <span class="sub">${esc(s.name)}${best ? ` · est. 1RM ${fmtNum(Math.round(best * 2) / 2)} kg` : ''}</span><div class="sub">${s.sets.map(x => fmtSet(x, ex.type)).join(' · ')}</div></div>`;
+    }).join('')}</div>
+    <div class="row end"><button class="btn" data-act="m-cancel">Close</button></div>`);
+}
+
 async function importFile(file) {
   if (!file) return;
   try {

@@ -2,7 +2,7 @@
 
 Personal Strong-style gym logger. It is a home-screen web app (PWA) that works offline and keeps your data on the phone. Later phases sync it with a Claude workout-guide Project through Notion.
 
-**Status:** Phase 1 done (Notion schema, workout text format, parser, Claude Project instructions). Phase 2 done (core logging app, below). Everything now lives in this one repo (`fitnessapp`); there is no separate `gym-log` repo.
+**Status:** Phase 1 done (Notion schema, workout text format, parser, Claude Project instructions). Phase 2 done (core logging app, below). Phase 3 done (Strong import, records, weekly volume). Everything now lives in this one repo (`fitnessapp`); there is no separate `gym-log` repo.
 
 ## What Phase 2 does
 
@@ -15,6 +15,14 @@ Personal Strong-style gym logger. It is a home-screen web app (PWA) that works o
 - Plate calculator (⋯ menu on an exercise; bar weight and plates in Settings). kg only. No rest timer.
 - The three Planned workouts from Notion (Community, Calisthenics, Condo) are bundled in `data/planned/` and load as Planned workouts. You can paste more from Notion under Settings > Import a workout from text.
 - Backup and restore as a file (Settings).
+
+## What Phase 3 does
+
+- **Settings > Import Strong history.** Pick the CSV from Strong (Profile > Settings > Export Strong data). kg only; a pounds export is refused with a message. Exercise names are matched to the library by name or alias. Names that don't match are listed for you to check: keep "Add as a new exercise" or pick the library exercise it is the same as (the Strong name is saved as an alias, so the next import matches by itself). Near-identical names are pre-selected; variants such as incline or close-grip stay separate by default.
+- Imported workouts show in History (marked "Strong") and feed the Previous column. Importing a newer export later only adds workouts you don't have yet.
+- **Stats tab.** Weekly volume (kg × reps, warm-ups left out) for the last 12 weeks, 6 months or a year; tap a bar for that week. Personal records per exercise: heaviest and best estimated 1RM (Epley, sets of 12 reps or fewer) for weighted lifts, most reps and most added weight for bodyweight, longest hold for timed, longest distance and fastest pace for distance. Tap an exercise for its records and recent sessions.
+- Known limit: Strong's current export doesn't say which sets were warm-ups, so imported warm-ups count as working sets (they show in the Previous column and add a little to weekly volume).
+- `src/strong.js` (import) and `src/stats.js` (records, volume) are plain logic, tested in `src/strong.test.js` with a made-up sample, not your real export.
 
 ## Run it
 
@@ -33,6 +41,7 @@ After an update, open the app once with signal, close it fully and open it again
 | `index.html`, `styles.css`, `manifest.webmanifest`, `sw.js`, `icons/` | The installable app shell and offline cache. |
 | `src/app.js` | Screens and interactions. |
 | `src/store.js` | Local storage and first-run seeding. |
+| `src/strong.js`, `src/stats.js` | Strong CSV import; records and weekly volume. Tested in `src/strong.test.js`. |
 | `src/lib.js` | Plain logic (matching names, plate maths, text output). Tested in `src/lib.test.js`. |
 | `format/parse.js` | Parser for the workout body format. The app uses it for everything that reads workout text. Spec lives on the Notion "Gym Log" page. |
 | `format/parse.test.js` | Parser tests. |
@@ -53,6 +62,6 @@ If you change app files, bump `VERSION` in `sw.js` so phones fetch the new copy.
 0. Accounts: GitHub repo, Cloudflare, Notion integration
 1. Notion schema + format + Claude Project instructions ✅
 2. Core logging app (offline, local-first) ✅
-3. Strong CSV import, stats and PRs
+3. Strong CSV import, stats and PRs ✅
 4. Cloudflare relay and sync to Notion
 5. Polish, update training skills to read from Notion
