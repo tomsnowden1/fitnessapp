@@ -5,6 +5,7 @@ import {
 } from './lib.js';
 import { parseCsv, groupWorkouts, planMatches, buildHistory } from './strong.js';
 import { personalRecords, weeklyVolume, exerciseSessions, e1rm } from './stats.js';
+import { syncNow, syncState, enqueue } from './sync.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -119,7 +120,10 @@ function tabSettings() {
     <div class="card col"><b>Plate calculator</b>
       <label>Bar weight (kg)<input class="txt" id="set-bar" inputmode="decimal" value="${state.settings.bar}"></label>
       <label>Plates you have, kg per plate<input class="txt" id="set-plates" value="${state.settings.plates.join(', ')}"></label></div>
-    <div class="card col"><b>Import a workout from text</b><div class="sub">Paste a Planned workout body from Notion (the ### Exercise format). It becomes a Planned workout.</div>
+    <div class="card col"><b>Notion sync</b><div class="sub">${syncStatus()}</div>
+      <label>Passcode<input class="txt" id="set-synckey" type="password" autocomplete="off" value="${esc(state.settings.syncKey || '')}" placeholder="From the sync set-up"></label>
+      <button class="btn" data-act="sync-now">Sync now</button></div>
+    <div class="card col"><b>Import a workout from text</b><div class="sub">Not needed once sync is on. Paste a Planned workout body from Notion (the ### Exercise format). It becomes a Planned workout.</div>
       <button class="btn" data-act="import-text">Paste workout text</button></div>
     <div class="card col"><b>Import Strong history</b><div class="sub">In Strong: Profile > Settings > Export Strong data, then pick the CSV file here. kg only. Safe to run again with a newer export: workouts already imported are skipped.</div>
       <button class="btn" data-act="strong-pick">Choose Strong CSV</button>
@@ -129,7 +133,7 @@ function tabSettings() {
       <input type="file" id="file" accept="application/json" hidden></div>
     <div class="card col"><b>Storage</b><div class="sub" id="persist">Checking…</div><button class="btn ghost" data-act="persist">Ask the phone to keep my data</button></div>
     <div class="card col"><b>Danger zone</b><button class="btn dangerbtn" data-act="reset">Erase everything on this phone</button></div>
-    <div class="sub pad">Gym Log · Phase 3 · kg only</div></main>`;
+    <div class="sub pad">Gym Log · Phase 4 · kg only</div></main>`;
 }
 
 /* ---------- workout / template editor ---------- */
@@ -316,10 +320,12 @@ async function finish() {
   w.endedAt = Date.now();
   state.history.push(w);
   const tpl = state.templates.find(t => t.id === w.templateId);
-  if (tpl?.planned) tpl.planned.doneWorkoutId = w.id;
+  if (tpl?.planned) { tpl.planned.doneWorkoutId = w.id; if (tpl.planned.notionId) w.plannedNotionId = tpl.planned.notionId; }
+  enqueue(state, w.id);
   state.active = null; ui.editing = null; ui.tab = 'history'; ui.histOpen = w.id;
   flush(); render();
   toast(`Saved · ${workoutVolume(w, state.exercises).toLocaleString('en-AU')} kg`);
+  setTimeout(() => runSync(false), 2000);
 }
 
 /* ---------- click routing ---------- */
@@ -377,7 +383,7 @@ const H = {
     startWorkout({ name: w.name, id: null, exercises: clone(w.exercises).map(e => ({ ...e, sets: e.sets.map(s => ({ ...s, tMin: s.reps, tMax: s.reps, reps: null })) })) });
     ui.editing = 'active';
   },
-  'hist-del': async el => { if (await confirmBox('Delete this workout?', 'This cannot be undone.', 'Delete', true)) { state.history = state.history.filter(x => x.id !== el.dataset.id); ui.histOpen = null; save(); } },
+  'hist-del': async el => { if (await confirmBox('Delete this workout?', state.history.find(x => x.id === el.dataset.id)?.notionId ? 'This cannot be undone. Its copy in Notion stays: delete that in Notion if you want it gone.' : 'This cannot be undone.', 'Delete', true)) { state.history = state.history.filter(x => x.id !== el.dataset.id); ui.histOpen = null; save(); } },
   part: el => { ui.part = el.dataset.p; },
   'ex-new': async () => { await exerciseForm(null); },
   'ex-edit': async el => { await exerciseForm(exById(el.dataset.id)); },
@@ -406,6 +412,7 @@ const H = {
   'stat-weeks': el => { ui.statWeeks = +el.dataset.w; ui.statWeek = null; },
   'stat-bar': el => { ui.statWeek = ui.statWeek === +el.dataset.t ? null : +el.dataset.t; },
   'stat-ex': el => exerciseStats(el.dataset.id),
+  'sync-now': () => runSync(true),
   persist: async () => { const ok = navigator.storage?.persist ? await navigator.storage.persist() : false; toast(ok ? 'Done: the phone will keep your data' : 'The phone did not agree (it may still be fine)'); persistInfo(); },
   reset: async () => { if (await confirmBox('Erase everything?', 'All workouts, templates and exercises on this phone will be deleted.', 'Erase', true)) { localStorage.removeItem('gymlog.v1'); location.reload(); } },
   /* editor */
@@ -490,6 +497,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('change', e => {
   const el = e.target, f = el.dataset.f;
   if (el.id === 'ex-search') return;
+  if (el.id === 'set-synckey') { state.settings.syncKey = el.value.trim(); save(); runSync(true); return; }
   if (el.id === 'set-bar') { state.settings.bar = parseFloat(el.value) || 20; save(); return; }
   if (el.id === 'set-plates') { const p = el.value.split(/[ ,;]+/).map(Number).filter(n => n > 0); if (p.length) state.settings.plates = p; save(); return; }
   if (el.id === 'file' || el.id === 'strong-file') return; // handled by the input's own onchange
@@ -712,4 +720,34 @@ document.addEventListener('contextmenu', e => { if (e.target.closest('.exhead, .
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !state.active) location.reload(); });
   }
   navigator.storage?.persist?.();
+  runSync(false);
+  addEventListener('online', () => runSync(false));
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && Date.now() - (syncState(state).lastOk || 0) > 10 * 60000) runSync(false);
+  });
 })();
+
+/* ---------- Notion sync ---------- */
+function syncStatus() {
+  const s = syncState(state);
+  if (!state.settings.syncKey) return 'Off. Enter the passcode to pull Planned workouts from Notion and send finished ones back.';
+  const t = s.lastOk ? new Date(s.lastOk) : null;
+  const when = t ? `${fmtDate(t)} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` : 'not yet';
+  return `Last synced: ${when}.` + (s.queue.length ? ` ${s.queue.length} workout${s.queue.length > 1 ? 's' : ''} waiting to send.` : ' Nothing waiting to send.')
+    + (s.lastError ? ` Last problem: ${esc(s.lastError)}.` : '') + ' Syncs by itself when the app opens and when signal returns.';
+}
+async function runSync(manual) {
+  if (!state.settings.syncKey) { if (manual) toast('Enter the passcode first'); return; }
+  if (manual) toast('Syncing…');
+  const r = await syncNow(state, save);
+  if (r.skipped === 'offline') { if (manual) toast("No signal. I'll sync when it's back"); return; }
+  if (r.skipped) return;
+  if (r.error) { if (manual) toast(`Sync failed: ${r.error}`); }
+  else {
+    const p = r.planned || {};
+    const bits = [r.sent && `sent ${r.sent}`, p.added && `${p.added} new planned`, p.updated && `${p.updated} updated`, p.removed && `${p.removed} removed`, r.exercises && `${r.exercises} new exercises`].filter(Boolean);
+    if (manual || bits.length) toast(bits.length ? `Notion: ${bits.join(', ')}` : 'Up to date');
+  }
+  // Re-draw lists, but never while you're typing or a sheet is open.
+  if (!ui.editing && $('#modal').hidden && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) render();
+}
