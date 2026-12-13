@@ -6,6 +6,7 @@ import {
 import { parseCsv, groupWorkouts, planMatches, buildHistory } from './strong.js';
 import { personalRecords, weeklyVolume, exerciseSessions, e1rm } from './stats.js';
 import { syncNow, syncState, enqueue } from './sync.js';
+import * as M from './motion.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -21,8 +22,16 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const ui = { reorder: false, tab: 'workout', editing: null /* 'active' | 'template' */, draft: null, search: '', part: '', open: {}, histOpen: null, modalResolve: null, histLimit: 40, statWeeks: 12, statQ: '', statWeek: null };
 
 /* ---------- small modal helpers ---------- */
-function modal(html) { $('#modal').innerHTML = `<div class="sheet-bg" data-act="m-cancel"></div><div class="sheet">${html}</div>`; $('#modal').hidden = false; }
-function closeModal(v = null) { $('#modal').hidden = true; $('#modal').innerHTML = ''; const r = ui.modalResolve; ui.modalResolve = null; r && r(v); }
+function modal(html) {
+  const m = $('#modal'), swap = M.cancelClose(m) || !m.hidden; // one sheet straight after another: fade, don't slide again
+  m.innerHTML = `<div class="sheet-bg" data-act="m-cancel"></div><div class="sheet">${html}</div>`; m.classList.toggle('swap', swap); m.hidden = false;
+}
+function closeModal(v = null) {
+  const m = $('#modal'), r = ui.modalResolve; ui.modalResolve = null;
+  M.closeSheet(m, () => { m.hidden = true; m.innerHTML = ''; m.classList.remove('out', 'swap'); });
+  r && r(v);
+}
+const modalShowing = () => !$('#modal').hidden && !$('#modal').classList.contains('out');
 function ask(html) { return new Promise(res => { ui.modalResolve = res; modal(html); }); }
 const askText = (title, value = '', ph = '') => ask(`<h3>${esc(title)}</h3><input id="m-text" class="txt" value="${esc(value)}" placeholder="${esc(ph)}" autofocus>
   <div class="row end"><button class="btn ghost" data-act="m-cancel">Cancel</button><button class="btn" data-act="m-text-ok">OK</button></div>`);
@@ -43,12 +52,22 @@ const cur = () => ui.editing === 'active' ? state.active : ui.draft;
 const mode = () => ui.editing === 'active' ? 'workout' : 'template';
 
 /* ---------- rendering ---------- */
+let lastScreen = null;
 function render() {
   const y = window.scrollY;
   const app = $('#app');
   if (ui.editing && cur()) app.innerHTML = renderEditor();
   else { ui.editing = null; app.innerHTML = renderTab() + renderNav(); }
+  // Screen changed: the workout screen slides up, tabs fade across.
+  const screen = ui.editing ? 'ed' : 'tab:' + ui.tab;
+  if (lastScreen && screen !== lastScreen) {
+    M.after('#app main', screen === 'ed' ? 'fx-up' : 'fx-fade');
+    if (lastScreen === 'ed') M.after('.resume', 'fx-rise');
+    else if (screen !== 'ed') M.after('nav .on span', 'fx-pop');
+  }
+  lastScreen = screen;
   window.scrollTo(0, y);
+  M.apply();
   tick();
 }
 
@@ -224,17 +243,17 @@ async function exMenu(eid) {
   const v = await choose(lib?.name || 'Exercise', opts);
   if (!v) return;
   if (v === 'plates') { plateCalc(e); return; }
-  if (v === 'reorder') { ui.reorder = true; render(); return; }
+  if (v === 'reorder') { ui.reorder = true; M.after('.rbar', 'fx-in'); render(); return; }
   if (v === 'note') { const n = await askText('Note', e.note || ''); if (n !== null) e.note = n.trim() || null; }
   if (v === 'rest') { const n = await askText('Rest hint (e.g. 90s, 2m). No timer, just a reminder.', e.restSec ? fmtTime(e.restSec) : ''); if (n !== null) { const t = /m$/.test(n.trim()) ? parseFloat(n) * 60 : parseTime(n); e.restSec = t || null; } }
-  if (v === 'up' || v === 'down') { const j = v === 'up' ? i - 1 : i + 1;[w.exercises[i], w.exercises[j]] = [w.exercises[j], w.exercises[i]]; }
+  if (v === 'up' || v === 'down') { M.flipNext(); const j = v === 'up' ? i - 1 : i + 1;[w.exercises[i], w.exercises[j]] = [w.exercises[j], w.exercises[i]]; }
   if (v === 'ss') {
     const prev = w.exercises[i - 1];
     if (e.superset && prev && prev.superset === e.superset || (!prev && e.superset)) e.superset = null;
     else { const used = new Set(w.exercises.map(x => x.superset).filter(Boolean)); const L = prev.superset || [...'ABCDEFGHIJ'].find(c => !used.has(c)); prev.superset = L; e.superset = L; }
     for (const L of new Set(w.exercises.map(x => x.superset).filter(Boolean))) if (w.exercises.filter(x => x.superset === L).length < 2) w.exercises.forEach(x => { if (x.superset === L) x.superset = null; });
   }
-  if (v === 'del') { if (!await confirmBox('Remove exercise?', `${lib?.name} and its sets will be removed.`, 'Remove', true)) return; w.exercises.splice(i, 1); }
+  if (v === 'del') { if (!await confirmBox('Remove exercise?', `${lib?.name} and its sets will be removed.`, 'Remove', true)) return; await M.collapse($(`.ex[data-ex="${e.id}"]`)); w.exercises.splice(w.exercises.indexOf(e), 1); }
   save(); render();
 }
 
@@ -267,7 +286,9 @@ function addExercises() {
 function pushExercise(exId) {
   const lib = exById(exId), w = cur();
   const s = newSet({ type: 'normal' });
-  w.exercises.push({ id: uid(), exId, restSec: null, superset: null, note: null, sets: [s] });
+  const id = uid();
+  w.exercises.push({ id, exId, restSec: null, superset: null, note: null, sets: [s] });
+  M.after(`.ex[data-ex="${id}"]`, 'fx-in');
   save(); render(); toast(`Added ${lib.name}`);
 }
 
@@ -365,7 +386,7 @@ const H = {
     if (v === 'del') { state.templates.forEach(t => { if (t.folderId === f.id) t.folderId = null; }); state.folders = state.folders.filter(x => x !== f); }
     save();
   },
-  'hist-toggle': el => { ui.histOpen = ui.histOpen === el.dataset.id ? null : el.dataset.id; },
+  'hist-toggle': el => { ui.histOpen = ui.histOpen === el.dataset.id ? null : el.dataset.id; if (ui.histOpen) M.after('.hist', 'fx-fade'); },
   'hist-copy': async el => {
     const w = state.history.find(x => x.id === el.dataset.id);
     const text = toText(w, state.exercises, { summary: `${Math.round((w.endedAt - w.startedAt) / 60000)} min · ${workoutVolume(w, state.exercises)} kg volume` });
@@ -438,15 +459,16 @@ const H = {
   'ex-menu': el => exMenu(el.dataset.e),
   'set-add': el => {
     const e = findEx(el.dataset.e), last = e.sets[e.sets.length - 1];
-    e.sets.push(newSet({ weight: last?.weight ?? null, tMin: last?.tMin ?? null, tMax: last?.tMax ?? null, amrap: false, timeSec: mode() === 'template' ? last?.timeSec ?? null : null }));
+    const s = newSet({ weight: last?.weight ?? null, tMin: last?.tMin ?? null, tMax: last?.tMax ?? null, amrap: false, timeSec: mode() === 'template' ? last?.timeSec ?? null : null });
+    e.sets.push(s); M.after(`.set[data-s="${s.id}"]`, 'fx-grow');
     save();
   },
-  'set-del': el => { const e = findEx(el.dataset.e); e.sets = e.sets.filter(s => s.id !== el.dataset.s); save(); },
+  'set-del': async el => { await M.collapse(el.closest('.set')); const e = findEx(el.dataset.e); e.sets = e.sets.filter(s => s.id !== el.dataset.s); save(); },
   'set-type': async el => {
     const e = findEx(el.dataset.e), s = findSet(e, el.dataset.s);
     const v = await choose('Set type', [{ label: 'Normal set', value: 'normal' }, { label: 'W · Warm-up', value: 'warmup' }, { label: 'D · Drop set', value: 'drop' }, { label: 'F · Failure', value: 'failure' }, { label: 'Delete set', value: 'del', danger: true }]);
     if (!v) return;
-    if (v === 'del') e.sets = e.sets.filter(x => x !== s); else s.type = v;
+    if (v === 'del') { await M.collapse($(`.set[data-s="${s.id}"]`)); e.sets = e.sets.filter(x => x !== s); } else s.type = v;
     save();
   },
   'use-prev': el => {
@@ -469,7 +491,8 @@ const H = {
         if (s.weight == null) s.weight = 0;
       }
     }
-    s.done = !s.done; save();
+    s.done = !s.done; if (s.done) M.after(`.set[data-s="${s.id}"]`, 'fx-done');
+    save();
   },
   'm-cancel': () => closeModal(null),
   'm-yes': () => closeModal(true),
@@ -489,7 +512,7 @@ document.addEventListener('click', async e => {
   const modalAct = el.dataset.act.startsWith('m-') || el.dataset.act.startsWith('f-') || el.dataset.act === 'i-ok' || el.dataset.act === 'pick-ex' || el.dataset.act === 'pick-new';
   await h(el);
   if (el.dataset.act === 'pick-ex') return;
-  if (modalAct && !$('#modal').hidden && el.dataset.act !== 'm-pick') { /* keep open for forms handled above */ }
+  if (modalAct && modalShowing() && el.dataset.act !== 'm-pick') { /* keep open for forms handled above */ }
   render();
 });
 
@@ -652,10 +675,14 @@ function swipeEnd() {
   const { row, dx, active } = sw; sw = null;
   if (!active) return;
   if (dx < -110) {
-    const w = cur(), ex = w.exercises.find(x => x.id === row.dataset.e), idx = ex.sets.findIndex(x => x.id === row.dataset.s), set = ex.sets[idx];
-    ex.sets.splice(idx, 1); save(); render();
-    toast('Set deleted', () => { ex.sets.splice(Math.min(idx, ex.sets.length), 0, set); save(); render(); });
-  } else { row.style.transform = ''; row.classList.remove('swiping'); }
+    M.collapse(row, { slide: true }).then(() => {
+      const w = cur(), ex = w?.exercises.find(x => x.id === row.dataset.e), idx = ex ? ex.sets.findIndex(x => x.id === row.dataset.s) : -1;
+      if (idx < 0) return;
+      const set = ex.sets[idx];
+      ex.sets.splice(idx, 1); save(); render();
+      toast('Set deleted', () => { ex.sets.splice(Math.min(idx, ex.sets.length), 0, set); M.after(`.set[data-s="${set.id}"]`, 'fx-grow'); save(); render(); });
+    });
+  } else M.snapBack(row, () => row.classList.remove('swiping'));
 }
 
 /* ---------- hold an exercise, then drag to reorder ---------- */
@@ -672,8 +699,11 @@ function dragMove(e) {
     if (lastY < r.top || lastY > r.bottom) continue;
     const mid = r.top + r.height / 2;
     const after = drag.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING;
-    if (after && lastY > mid) other.after(drag);
-    else if (!after && lastY < mid) other.before(drag);
+    if (!(after ? lastY > mid : lastY < mid)) continue;
+    const t0 = r.top, d0 = drag.getBoundingClientRect().top;
+    if (after) other.after(drag); else other.before(drag);
+    M.glide(other, t0 - other.getBoundingClientRect().top);
+    M.glide(drag, d0 - drag.getBoundingClientRect().top, 'scale(1.02)');
   }
 }
 function endDrag() {
@@ -693,7 +723,7 @@ document.addEventListener('pointerdown', e => {
   hold = { x: e.clientX, y: e.clientY, timer: setTimeout(() => {
     ui.reorder = true;
     document.querySelector('.editor').classList.add('reorder');
-    if (!document.querySelector('.rbar')) document.querySelector('.editor').insertAdjacentHTML('afterbegin', '<div class="rbar"><span>Hold and drag an exercise to reorder</span><button class="btn small" data-act="reorder-done">Done</button></div>');
+    if (!document.querySelector('.rbar')) document.querySelector('.editor').insertAdjacentHTML('afterbegin', '<div class="rbar fx-in"><span>Hold and drag an exercise to reorder</span><button class="btn small" data-act="reorder-done">Done</button></div>');
     hold = null; startDrag(sec);
   }, 450) };
 });
@@ -750,5 +780,5 @@ async function runSync(manual) {
     if (manual || bits.length) toast(bits.length ? `Notion: ${bits.join(', ')}` : 'Up to date');
   }
   // Re-draw lists, but never while you're typing or a sheet is open.
-  if (!ui.editing && $('#modal').hidden && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) render();
+  if (!ui.editing && !modalShowing() && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) render();
 }

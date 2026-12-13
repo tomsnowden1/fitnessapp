@@ -89,3 +89,44 @@ pre{white-space:pre-wrap;color:var(--mut)}
 .vbar i{display:block;width:100%;background:var(--acc);opacity:.55;border-radius:4px 4px 0 0}
 .vbar.on i{opacity:1}
 .prt{width:100%;border-collapse:collapse;font-size:15px}.prt td{padding:6px 4px;border-bottom:1px solid #334155}
+
+/* ---------- motion: quick and quiet (about 0.2 s). Turned off when the phone asks for less motion. ---------- */
+@keyframes fxFade{from{opacity:0;transform:translateY(6px)}}
+@keyframes fxUp{from{opacity:0;transform:translateY(28px)}}
+@keyframes fxIn{from{opacity:0;transform:translateY(-6px) scale(.98)}}
+@keyframes fxGrow{from{max-height:0;opacity:0;padding-top:0;padding-bottom:0}to{max-height:60px}}
+@keyframes fxPop{40%{transform:scale(1.22)}}
+@keyframes fxDone{from{background-color:rgba(34,197,94,.5)}}
+@keyframes fxRise{from{transform:translateY(100%)}}
+@keyframes sheetUp{from{transform:translateY(100%)}}
+@keyframes sheetDown{to{transform:translateY(100%)}}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes fadeOut{to{opacity:0}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,10px)}}
+.fx-fade{animation:fxFade .18s cubic-bezier(.2,.8,.2,1)}
+.fx-up{animation:fxUp .22s cubic-bezier(.2,.8,.2,1)}
+.fx-in{animation:fxIn .2s cubic-bezier(.2,.8,.2,1)}
+.fx-grow{animation:fxGrow .2s cubic-bezier(.2,.8,.2,1);overflow:hidden}
+.fx-pop{animation:fxPop .25s ease}
+.fx-rise{animation:fxRise .2s cubic-bezier(.2,.8,.2,1)}
+.set.fx-done{animation:fxDone .5s ease-out}
+.set.fx-done .chk{animation:fxPop .25s ease}
+#modal .sheet{animation:sheetUp .24s cubic-bezier(.2,.8,.2,1)}
+#modal .sheet-bg{animation:fadeIn .2s ease}
+#modal.swap .sheet{animation:fadeIn .15s ease}
+#modal.swap .sheet-bg{animation:none}
+#modal.out{pointer-events:none}
+#modal.out .sheet{animation:sheetDown .17s ease-in forwards}
+#modal.out .sheet-bg{animation:fadeOut .17s ease forwards}
+#toast:not([hidden]){animation:toastIn .2s cubic-bezier(.2,.8,.2,1)}
+/* press feedback */
+.btn,.opt,.chk,.addset,.chip,.setno,.icon,nav button,.card[data-act],.link,.prev{transition:transform .1s ease,opacity .15s ease,background-color .15s ease}
+.btn:active,.opt:active,.chk:active,.addset:active,.chip:active,.setno:active,.icon:active,nav button:active{transform:scale(.95)}
+.card[data-act]:active{transform:scale(.985)}
+.link:active,.prev:active{opacity:.55}
+/* hold-and-drag: the picked-up card lifts a little */
+.ex{transition:transform .15s ease,box-shadow .15s ease}
+.ex.dragging{transform:scale(1.02)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:1ms!important}
+}
