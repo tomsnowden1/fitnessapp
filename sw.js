@@ -1,6 +1,6 @@
 // Offline cache. Bump VERSION whenever app files change so phones pick up the new copy.
-const VERSION = 'gymlog-v7';
-const FILES = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'src/app.js', 'src/lib.js', 'src/store.js', 'src/strong.js', 'src/stats.js', 'src/sync.js', 'src/motion.js',
+const VERSION = 'gymlog-v8';
+const FILES = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'src/app.js', 'src/lib.js', 'src/store.js', 'src/strong.js', 'src/stats.js', 'src/sync.js', 'src/motion.js', 'src/backup.js', 'data/catalog.json',
   'format/parse.js', 'data/exercises.json', 'data/planned/index.json', 'data/planned/community.txt',
   'data/planned/calisthenics.txt', 'data/planned/condo.txt', 'icons/icon-192.png', 'icons/icon-512.png'];
 

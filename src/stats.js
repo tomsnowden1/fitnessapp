@@ -73,3 +73,48 @@ export function exerciseSessions(history, exId) {
     .sort((a, b) => b.startedAt - a.startedAt)
     .map(w => ({ at: w.startedAt, name: w.name, sets: w.exercises.filter(e => e.exId === exId).flatMap(e => e.sets.filter(s => s.done)) }));
 }
+
+// ---- records while logging, and the per-exercise chart ----
+const KINDS = { 'Weight & reps': ['heaviest', 'e1rm'], Bodyweight: ['reps', 'added'], Time: ['longest'], Distance: ['distance', 'pace'] };
+export function metricValue(kind, s) {
+  if (kind === 'heaviest' || kind === 'added') return s.weight;
+  if (kind === 'e1rm') return e1rm(s.weight, s.reps);
+  if (kind === 'reps') return s.reps;
+  if (kind === 'longest') return s.timeSec;
+  if (kind === 'distance') return s.distanceKm;
+  if (kind === 'pace') return s.distanceKm && s.timeSec ? s.distanceKm / s.timeSec : null;
+  return null;
+}
+
+// Which of these ticked sets beat everything logged before (earlier workouts and earlier sets here)?
+// Returns Map(setId -> [kind,...]). The first time you ever do an exercise nothing counts as a record.
+export function setRecords(history, ex, sets) {
+  const out = new Map();
+  const kinds = KINDS[ex.type] || KINDS['Weight & reps'];
+  const base = {}; let seen = false;
+  for (const w of history) for (const e of w.exercises) {
+    if (e.exId !== ex.id) continue;
+    for (const s of e.sets.filter(working)) {
+      seen = true;
+      for (const k of kinds) { const v = metricValue(k, s); if (v > 0 && v > (base[k] || 0)) base[k] = v; }
+    }
+  }
+  if (!seen) return out;
+  for (const s of sets.filter(working)) {
+    const hit = [];
+    for (const k of kinds) { const v = metricValue(k, s); if (v > 0 && v > (base[k] || 0)) { hit.push(k); base[k] = v; } }
+    if (hit.length) out.set(s.id, hit);
+  }
+  return out;
+}
+
+// One point per session for the exercise chart, oldest first. Weighted lifts chart estimated 1RM
+// (falling back to heaviest weight for sets over 12 reps).
+export function sessionBest(sessions, type) {
+  return sessions.map(x => {
+    const sets = x.sets.filter(s => s.type !== 'warmup');
+    const best = k => Math.max(0, ...sets.map(s => metricValue(k, s) || 0));
+    const value = type === 'Time' ? best('longest') : type === 'Distance' ? best('distance') : type === 'Bodyweight' ? best('reps') : (best('e1rm') || best('heaviest'));
+    return { at: x.at, value };
+  }).filter(p => p.value > 0).reverse();
+}

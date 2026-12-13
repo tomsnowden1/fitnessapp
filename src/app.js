@@ -4,7 +4,8 @@ import {
   workoutVolume, toText, platesPerSide, findExercise,
 } from './lib.js';
 import { parseCsv, groupWorkouts, planMatches, buildHistory } from './strong.js';
-import { personalRecords, weeklyVolume, exerciseSessions, e1rm } from './stats.js';
+import { personalRecords, weeklyVolume, exerciseSessions, e1rm, setRecords, sessionBest, metricValue } from './stats.js';
+import { backupIfDue, saveBackup, listBackups, getBackup } from './backup.js';
 import { syncNow, syncState, enqueue } from './sync.js';
 import * as M from './motion.js';
 
@@ -19,7 +20,12 @@ const exById = id => state.exercises.find(e => e.id === id);
 const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const clone = o => JSON.parse(JSON.stringify(o));
 
-const ui = { reorder: false, tab: 'workout', editing: null /* 'active' | 'template' */, draft: null, search: '', part: '', open: {}, histOpen: null, modalResolve: null, histLimit: 40, statWeeks: 12, statQ: '', statWeek: null };
+/* ---------- the extra exercise catalogue: searchable, but only joins your list once you use one ---------- */
+let catalog = [];
+const catFor = q => !q ? [] : catalog.filter(c => !exById(c.id) && !findExercise(state.exercises, c.name) && (c.name + ' ' + c.aliases.join(' ')).toLowerCase().includes(q));
+function adopt(id) { if (!exById(id)) { const c = catalog.find(x => x.id === id); if (!c) return null; state.exercises.push(clone(c)); save(); } return id; }
+
+const ui = { replace: null, reorder: false, tab: 'workout', editing: null /* 'active' | 'template' */, draft: null, search: '', part: '', open: {}, histOpen: null, modalResolve: null, histLimit: 40, statWeeks: 12, statQ: '', statWeek: null };
 
 /* ---------- small modal helpers ---------- */
 function modal(html) {
@@ -27,7 +33,7 @@ function modal(html) {
   m.innerHTML = `<div class="sheet-bg" data-act="m-cancel"></div><div class="sheet">${html}</div>`; m.classList.toggle('swap', swap); m.hidden = false;
 }
 function closeModal(v = null) {
-  const m = $('#modal'), r = ui.modalResolve; ui.modalResolve = null;
+  const m = $('#modal'), r = ui.modalResolve; ui.modalResolve = null; ui.replace = null;
   M.closeSheet(m, () => { m.hidden = true; m.innerHTML = ''; m.classList.remove('out', 'swap'); });
   r && r(v);
 }
@@ -69,6 +75,7 @@ function render() {
   window.scrollTo(0, y);
   M.apply();
   tick();
+  syncWake();
 }
 
 function renderNav() {
@@ -123,14 +130,16 @@ function tabHistory() {
 
 /* Exercise library */
 function tabExercises() {
-  const parts = [...new Set(state.exercises.map(e => e.bodyPart).filter(Boolean))].sort();
+  const parts = [...new Set([...state.exercises, ...catalog].map(e => e.bodyPart).filter(Boolean))].sort();
   const q = ui.search.toLowerCase();
   const list = state.exercises.filter(e => (!q || (e.name + ' ' + e.aliases.join(' ')).toLowerCase().includes(q)) && (!ui.part || e.bodyPart === ui.part))
     .sort((a, b) => a.name.localeCompare(b.name));
+  const more = catFor(q).filter(c => !ui.part || c.bodyPart === ui.part).sort((a, b) => a.name.localeCompare(b.name));
   return `<header><h1>Exercises</h1><button class="btn small" data-act="ex-new">＋ New</button></header><main>
     <input class="txt" id="ex-search" placeholder="Search ${state.exercises.length} exercises" value="${esc(ui.search)}">
     <div class="chips"><button class="chip ${!ui.part ? 'on' : ''}" data-act="part" data-p="">All</button>${parts.map(p => `<button class="chip ${ui.part === p ? 'on' : ''}" data-act="part" data-p="${esc(p)}">${esc(p)}</button>`).join('')}</div>
-    ${list.map(e => `<div class="card" data-act="ex-edit" data-id="${e.id}"><div class="grow"><b>${esc(e.name)}</b>${e.archived ? ' <span class="pill">archived</span>' : ''}<div class="sub">${esc([e.bodyPart, e.equipment, e.type].filter(Boolean).join(' · '))}</div></div><span>›</span></div>`).join('')}</main>`;
+    ${list.map(e => `<div class="card" data-act="ex-detail" data-id="${e.id}"><div class="grow"><b>${esc(e.name)}</b>${e.archived ? ' <span class="pill">archived</span>' : ''}<div class="sub">${esc([e.bodyPart, e.equipment, e.type].filter(Boolean).join(' · '))}</div></div><span>›</span></div>`).join('')}
+    ${more.length ? `<h2>More exercises</h2>${more.map(c => `<div class="card" data-act="cat-add" data-id="${c.id}"><div class="grow"><b>${esc(c.name)}</b><div class="sub">${esc([c.bodyPart, c.equipment, c.type].filter(Boolean).join(' · '))}</div></div><span class="pill">＋ Add</span></div>`).join('')}` : ''}</main>`;
 }
 
 /* Settings */
@@ -150,6 +159,8 @@ function tabSettings() {
     <div class="card col"><b>Backup</b><div class="sub">Your data lives only on this phone. Save a backup file now and then.</div>
       <div class="row"><button class="btn" data-act="export">Save backup</button><button class="btn ghost" data-act="import-file">Restore backup</button></div>
       <input type="file" id="file" accept="application/json" hidden></div>
+    <div class="card col"><b>Automatic backups</b><div class="sub">Once a week the app saves a copy inside this phone and keeps the last 4. They survive "Erase everything", but not deleting the app, so still use Save backup above now and then.</div>
+      <div id="bk-list" class="sub">Checking…</div><button class="btn ghost" data-act="bk-now">Back up now</button></div>
     <div class="card col"><b>Storage</b><div class="sub" id="persist">Checking…</div><button class="btn ghost" data-act="persist">Ask the phone to keep my data</button></div>
     <div class="card col"><b>Danger zone</b><button class="btn dangerbtn" data-act="reset">Erase everything on this phone</button></div>
     <div class="sub pad">Gym Log · Phase 4 · kg only</div></main>`;
@@ -164,6 +175,7 @@ function renderEditor() {
   return `<header class="edhead">${head}</header><main class="editor ${ui.reorder ? 'reorder' : ''}">
     ${ui.reorder ? '<div class="rbar"><span>Hold and drag an exercise to reorder</span><button class="btn small" data-act="reorder-done">Done</button></div>' : ''}
     <input class="title" data-f="wname" value="${esc(w.name)}" placeholder="Name">
+    ${m === 'workout' ? `<div class="wstat"><span>⏱ <b id="clock3"></b></span><span><b>${workoutVolume(w, state.exercises).toLocaleString('en-AU')}</b> kg</span><span><b>${w.exercises.flatMap(e => e.sets).filter(x => x.done).length}</b> sets</span></div>` : ''}
     ${w.planned ? `<div class="sub">Planned ${fmtDate(w.planned.date)}${w.planned.coach ? ' · ' + esc(w.planned.coach) : ''}</div>` : ''}
     ${w.exercises.map((e, i) => exCard(w, e, i, m)).join('')}
     <button class="btn big ghost" data-act="ex-add">＋ Add exercise</button>
@@ -177,6 +189,8 @@ function exCard(w, e, i, m) {
   const hue = e.superset ? (e.superset.charCodeAt(0) - 65) * 67 + 190 : 0;
   const cols = type === 'Time' ? 'time' : type === 'Distance' ? 'dist' : 'wr';
   let normalN = 0;
+  const recs = m === 'workout' ? setRecords(state.history, lib, e.sets) : new Map();
+  const lastNote = m === 'workout' && !e.note ? lastNoteFor(e.exId) : null;
   const rows = e.sets.map((s, j) => {
     const label = { warmup: 'W', drop: 'D', failure: 'F' }[s.type] || String(++normalN);
     const p = prev[j];
@@ -199,13 +213,13 @@ function exCard(w, e, i, m) {
       ${m === 'workout' ? `<button class="prev" data-act="use-prev" data-e="${e.id}" data-s="${s.id}" data-j="${j}">${esc(prevTxt)}</button>` : ''}
       ${cells}
       ${m === 'workout' ? `<button class="chk" data-act="set-done" data-e="${e.id}" data-s="${s.id}">✓</button>` : `<button class="icon" data-act="set-del" data-e="${e.id}" data-s="${s.id}">✕</button>`}
-    </div>`;
+    </div>${s.done && recs.has(s.id) ? prLine(s, recs.get(s.id)) : ''}`;
   }).join('');
   const heads = type === 'Distance' ? ['SET', m === 'workout' ? 'PREVIOUS' : null, 'KM', 'TIME'] : type === 'Time' ? ['SET', m === 'workout' ? 'PREVIOUS' : null, 'TIME'] : ['SET', m === 'workout' ? 'PREVIOUS' : null, type === 'Bodyweight' ? '+KG' : 'KG', 'REPS'];
   return `<section class="ex" style="${e.superset ? `--ss:hsl(${hue} 80% 60%)` : ''}" data-ex="${e.id}">
     <div class="exhead"><div class="grow"><b class="exname">${esc(lib.name)}</b>${e.superset ? `<span class="ss">Superset ${e.superset}</span>` : ''}${e.restSec ? `<span class="pill">rest ${fmtTime(e.restSec)}</span>` : ''}</div>
       <button class="icon" data-act="ex-menu" data-e="${e.id}">⋯</button></div>
-    ${e.note ? `<div class="note">${esc(e.note)}</div>` : ''}
+    ${e.note ? `<div class="note" data-act="ex-note" data-e="${e.id}">${esc(e.note)}</div>` : lastNote ? `<div class="note faint" data-act="ex-note" data-e="${e.id}">Last time: ${esc(lastNote)}</div>` : ''}
     <div class="set head ${cols} ${m}">${heads.filter(Boolean).map(h => `<span>${h}</span>`).join('')}<span></span></div>
     ${rows}
     <button class="addset" data-act="set-add" data-e="${e.id}">＋ Add set</button></section>`;
@@ -216,7 +230,8 @@ function tick() {
   if (!w) return;
   const s = Math.max(0, Math.floor((Date.now() - w.startedAt) / 1000));
   const t = `${Math.floor(s / 3600) ? Math.floor(s / 3600) + ':' : ''}${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-  const a = $('#clock'), b = $('#clock2');
+  const a = $('#clock'), b = $('#clock2'), c = $('#clock3');
+  if (c) c.textContent = t;
   if (a) a.textContent = t;
   if (b) b.textContent = t;
 }
@@ -231,6 +246,8 @@ async function exMenu(eid) {
   const lib = exById(e.exId);
   const opts = [
     { label: '🧮 Plate calculator', value: 'plates' },
+    { label: '📈 History & records', value: 'detail' },
+    { label: '🔄 Replace exercise', value: 'replace' },
     { label: '📝 Edit note', value: 'note' },
     { label: '⏱ Set rest hint', value: 'rest' },
     { label: '↕ Reorder exercises', value: 'reorder' },
@@ -243,8 +260,10 @@ async function exMenu(eid) {
   const v = await choose(lib?.name || 'Exercise', opts);
   if (!v) return;
   if (v === 'plates') { plateCalc(e); return; }
+  if (v === 'detail') { exerciseStats(e.exId); return; }
+  if (v === 'replace') { addExercises(e.id); return; }
   if (v === 'reorder') { ui.reorder = true; M.after('.rbar', 'fx-in'); render(); return; }
-  if (v === 'note') { const n = await askText('Note', e.note || ''); if (n !== null) e.note = n.trim() || null; }
+  if (v === 'note') { await editNote(e); }
   if (v === 'rest') { const n = await askText('Rest hint (e.g. 90s, 2m). No timer, just a reminder.', e.restSec ? fmtTime(e.restSec) : ''); if (n !== null) { const t = /m$/.test(n.trim()) ? parseFloat(n) * 60 : parseTime(n); e.restSec = t || null; } }
   if (v === 'up' || v === 'down') { M.flipNext(); const j = v === 'up' ? i - 1 : i + 1;[w.exercises[i], w.exercises[j]] = [w.exercises[j], w.exercises[i]]; }
   if (v === 'ss') {
@@ -272,17 +291,31 @@ function plateCalc(e) {
   $('#pc-target').addEventListener('input', upd); upd();
 }
 
-function addExercises() {
+function addExercises(replaceEid = null) {
   const draw = () => {
     const q = ($('#pick-q')?.value || '').toLowerCase();
-    $('#pick-list').innerHTML = state.exercises.filter(x => !x.archived && (!q || (x.name + ' ' + x.aliases.join(' ')).toLowerCase().includes(q)))
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map(x => `<button class="opt" data-act="pick-ex" data-id="${x.id}">${esc(x.name)}<small>${esc(x.bodyPart || '')}</small></button>`).join('') || '<div class="sub">No match</div>';
+    const row = (x, extra = '') => `<button class="opt" data-act="pick-ex" data-id="${x.id}">${esc(x.name)}<small>${esc(extra || x.bodyPart || '')}</small></button>`;
+    const mine = state.exercises.filter(x => !x.archived && (!q || (x.name + ' ' + x.aliases.join(' ')).toLowerCase().includes(q)))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const more = catFor(q).sort((a, b) => a.name.localeCompare(b.name));
+    $('#pick-list').innerHTML = mine.map(x => row(x)).join('') + more.map(x => row(x, `${x.bodyPart} · new`)).join('') || '<div class="sub">No match</div>';
   };
-  modal(`<h3>Add exercise</h3><input class="txt" id="pick-q" placeholder="Search" autofocus><div id="pick-list" class="picklist"></div>
-    <div class="row between"><button class="btn ghost" data-act="pick-new">＋ New exercise</button><button class="btn" data-act="m-cancel">Done</button></div>`);
+  modal(`<h3>${replaceEid ? 'Replace with…' : 'Add exercise'}</h3><input class="txt" id="pick-q" placeholder="Search ${state.exercises.length + catalog.length} exercises" autofocus><div id="pick-list" class="picklist"></div>
+    <div class="row between"><button class="btn ghost" data-act="pick-new">＋ New exercise</button><button class="btn" data-act="m-cancel">${replaceEid ? 'Cancel' : 'Done'}</button></div>`);
+  ui.replace = replaceEid;
   $('#pick-q').addEventListener('input', draw); draw();
 }
+async function replaceExercise(eid, exId) {
+  const w = cur(), e = findEx(eid);
+  if (!e || e.exId === exId) { closeModal(); return; }
+  if (e.sets.some(s => s.done)) { closeModal(); if (!await confirmBox('Replace exercise?', 'Sets you have ticked on this exercise will be cleared.', 'Replace')) return; }
+  e.exId = exId;
+  e.sets = e.sets.map(s => newSet({ type: s.type, tMin: s.tMin, tMax: s.tMax, amrap: s.amrap }));
+  closeModal(); save(); M.after(`.ex[data-ex="${e.id}"]`, 'fx-in'); toast(`Now ${exById(exId).name}`);
+}
+async function editNote(e) { const n = await askText('Note', e.note || ''); if (n !== null) { e.note = n.trim() || null; save(); } }
+const lastNoteFor = exId => { for (const w of [...state.history].sort((a, b) => b.endedAt - a.endedAt)) { const e = w.exercises.find(x => x.exId === exId && x.note); if (e) return e.note; } return null; };
+
 function pushExercise(exId) {
   const lib = exById(exId), w = cur();
   const s = newSet({ type: 'normal' });
@@ -345,9 +378,48 @@ async function finish() {
   enqueue(state, w.id);
   state.active = null; ui.editing = null; ui.tab = 'history'; ui.histOpen = w.id;
   flush(); render();
-  toast(`Saved · ${workoutVolume(w, state.exercises).toLocaleString('en-AU')} kg`);
+  summary(w);
+  navigator.storage?.persist?.();
   setTimeout(() => runSync(false), 2000);
 }
+
+/* what you just did: time, volume, sets and any new records */
+function summary(w) {
+  const prior = state.history.filter(h => h.id !== w.id);
+  const prs = [];
+  for (const e of w.exercises) {
+    const ex = exById(e.exId); if (!ex) continue;
+    const recs = setRecords(prior.filter(h => h.startedAt < w.startedAt), ex, e.sets);
+    const best = {};
+    for (const s of e.sets) for (const k of recs.get(s.id) || []) if (!best[k] || metricValue(k, s) > metricValue(k, best[k])) best[k] = s;
+    for (const [k, s] of Object.entries(best)) prs.push({ name: ex.name, k, s });
+  }
+  const mins = Math.max(1, Math.round((w.endedAt - w.startedAt) / 60000));
+  const sets = w.exercises.reduce((n, e) => n + e.sets.length, 0);
+  modal(`<h3>Workout saved</h3><div class="sumgrid"><div><b>${mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins} min`}</b><span>Time</span></div>
+    <div><b>${workoutVolume(w, state.exercises).toLocaleString('en-AU')}</b><span>Volume (kg)</span></div><div><b>${sets}</b><span>Sets</span></div></div>
+    ${prs.length ? `<h2>New records</h2>${[...new Set(prs.map(p => p.name))].map(n => `<div class="prrow prbadge"><span>🏆</span><div><b>${esc(n)}</b>${prs.filter(p => p.name === n).map(p => `<div class="sub">${PR_LABEL[p.k]}: ${esc(prValue(p.k, { value: metricValue(p.k, p.s), set: p.s }))}</div>`).join('')}</div></div>`).join('')}` : '<p class="sub">No new records this time. Consistency is the win.</p>'}
+    <div class="row end"><button class="btn" data-act="m-cancel">Done</button></div>`);
+  M.after('.prbadge span', 'fx-pop');
+}
+function prLine(s, kinds) {
+  const k = kinds[0];
+  return `<div class="prline" data-s="${s.id}">🏆 <b>PR</b> ${PR_LABEL[k]} ${esc(prValue(k, { value: metricValue(k, s), set: s }))}</div>`;
+}
+
+/* keep the screen on while a workout is open */
+let wake = null, wakeBusy = false;
+async function syncWake() {
+  if (!navigator.wakeLock || wakeBusy) return;
+  const want = ui.editing === 'active' && !document.hidden;
+  wakeBusy = true;
+  try {
+    if (want && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); }
+    else if (!want && wake) { const w = wake; wake = null; await w.release(); }
+  } catch { wake = null; }
+  wakeBusy = false;
+}
+document.addEventListener('visibilitychange', syncWake);
 
 /* ---------- click routing ---------- */
 const H = {
@@ -454,7 +526,17 @@ const H = {
   },
   'ex-add': () => addExercises(),
   'reorder-done': () => { ui.reorder = false; },
-  'pick-ex': el => pushExercise(el.dataset.id),
+  'pick-ex': el => { const id = adopt(el.dataset.id); if (!id) return; if (ui.replace) return replaceExercise(ui.replace, id); pushExercise(id); },
+  'ex-detail': el => exerciseStats(el.dataset.id),
+  'cat-add': el => { const id = adopt(el.dataset.id); if (id) { toast(`Added ${exById(id).name}`); exerciseStats(id); } },
+  'ex-note': el => editNote(findEx(el.dataset.e)),
+  'bk-now': async () => { await saveBackup(state); toast('Backed up'); },
+  'bk-restore': async el => {
+    const at = +el.dataset.at, d = await getBackup(at);
+    if (!d) { toast('That backup could not be read'); return; }
+    if (!await confirmBox('Restore this backup?', `${fmtDate(at)}: ${d.history.length} workouts, ${d.exercises.length} exercises. This replaces what is on this phone now.`, 'Restore', true)) return;
+    replaceAll(d); toast('Restored'); ui.editing = null;
+  },
   'pick-new': async () => { closeModal(); const ex = await exerciseForm(null); if (ex && ex !== 'deleted') pushExercise(ex.id); },
   'ex-menu': el => exMenu(el.dataset.e),
   'set-add': el => {
@@ -491,7 +573,7 @@ const H = {
         if (s.weight == null) s.weight = 0;
       }
     }
-    s.done = !s.done; if (s.done) M.after(`.set[data-s="${s.id}"]`, 'fx-done');
+    s.done = !s.done; if (s.done) { M.after(`.set[data-s="${s.id}"]`, 'fx-done'); const lib = exById(e.exId); if (lib && setRecords(state.history, lib, e.sets).has(s.id)) M.after(`.prline[data-s="${s.id}"]`, 'fx-in'); }
     save();
   },
   'm-cancel': () => closeModal(null),
@@ -510,8 +592,9 @@ document.addEventListener('click', async e => {
   const h = H[el.dataset.act];
   if (!h) return;
   const modalAct = el.dataset.act.startsWith('m-') || el.dataset.act.startsWith('f-') || el.dataset.act === 'i-ok' || el.dataset.act === 'pick-ex' || el.dataset.act === 'pick-new';
+  const replacing = !!ui.replace;
   await h(el);
-  if (el.dataset.act === 'pick-ex') return;
+  if (el.dataset.act === 'pick-ex' && !replacing) return;
   if (modalAct && modalShowing() && el.dataset.act !== 'm-pick') { /* keep open for forms handled above */ }
   render();
 });
@@ -623,19 +706,35 @@ function tabStats() {
   </main>`;
 }
 
+function chart(points, type) {
+  if (points.length < 2) return '<p class="sub">Log this exercise in two or more workouts to see a chart.</p>';
+  const W = 300, H = 120, px = 8, py = 14;
+  const lo = Math.min(...points.map(p => p.value)), hi = Math.max(...points.map(p => p.value)), span = hi - lo || 1;
+  const t0 = points[0].at, t1 = points[points.length - 1].at, ts = t1 - t0 || 1;
+  const X = p => px + (p.at - t0) / ts * (W - 2 * px), Y = p => H - py - (p.value - lo) / span * (H - 2 * py);
+  const fmt = v => type === 'Time' ? fmtTime(Math.round(v)) : type === 'Distance' ? fmtNum(v) + ' km' : type === 'Bodyweight' ? fmtNum(v) : fmtNum(Math.round(v * 2) / 2) + ' kg';
+  const best = points.reduce((a, b) => b.value >= a.value ? b : a);
+  return `<svg class="echart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Best set per session">
+    <polyline fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" points="${points.map(p => `${X(p).toFixed(1)},${Y(p).toFixed(1)}`).join(' ')}"/>
+    ${points.length <= 60 ? points.map(p => `<circle cx="${X(p).toFixed(1)}" cy="${Y(p).toFixed(1)}" r="${p === best ? 4 : 2.5}" fill="${p === best ? 'var(--ok)' : 'var(--acc)'}"/>`).join('') : ''}</svg>
+    <div class="row between sub"><span>${fmtDate(t0)}</span><span>Best ${fmt(best.value)} · low ${fmt(lo)}</span><span>${fmtDate(t1)}</span></div>`;
+}
+
 function exerciseStats(exId) {
   const ex = exById(exId);
   const r = personalRecords(state.history.filter(w => w.exercises.some(e => e.exId === exId)), state.exercises).find(x => x.exId === exId);
-  const sessions = exerciseSessions(state.history, exId).slice(0, 15);
+  const all = exerciseSessions(state.history, exId), sessions = all.slice(0, 15);
   const recs = r ? Object.entries(r.rec) : [];
-  modal(`<h3>${esc(ex.name)}</h3>
-    ${recs.length ? `<table class="prt">${recs.map(([k, v]) => `<tr><td>${PR_LABEL[k]}</td><td><b>${esc(prValue(k, v))}</b></td><td class="sub">${fmtDate(v.at)}</td></tr>`).join('')}</table>` : '<p class="sub">No records yet.</p>'}
-    <h2>Recent sessions</h2>
+  const what = { 'Weight & reps': 'Best estimated 1RM per workout', Bodyweight: 'Most reps per workout', Time: 'Longest hold per workout', Distance: 'Longest distance per workout' }[ex.type];
+  modal(`<h3>${esc(ex.name)}</h3><div class="sub">${esc([ex.bodyPart, ex.equipment, ex.type].filter(Boolean).join(' · '))}${r ? ` · ${r.sessions} workouts` : ''}</div>
+    ${recs.length ? `<table class="prt">${recs.map(([k, v]) => `<tr><td>${PR_LABEL[k]}</td><td><b>${esc(prValue(k, v))}</b></td><td class="sub">${fmtDate(v.at)}</td></tr>`).join('')}</table>` : '<p class="sub">No records yet. Log it in a workout and they appear here.</p>'}
+    ${all.length ? `<h2>${what}</h2>${chart(sessionBest(all, ex.type), ex.type)}` : ''}
+    ${sessions.length ? `<h2>Recent workouts</h2>` : ''}
     <div class="hist">${sessions.map(s => {
       const best = ex.type === 'Weight & reps' ? Math.max(0, ...s.sets.map(x => e1rm(x.weight, x.reps) || 0)) : 0;
-      return `<div><b>${fmtDate(s.at)}</b> <span class="sub">${esc(s.name)}${best ? ` · est. 1RM ${fmtNum(Math.round(best * 2) / 2)} kg` : ''}</span><div class="sub">${s.sets.map(x => fmtSet(x, ex.type)).join(' · ')}</div></div>`;
+      return `<div><b>${fmtDate(s.at)}</b> <span class="sub">${esc(s.name)}${best ? ` · est. 1RM ${fmtNum(Math.round(best * 2) / 2)} kg` : ''}</span><div class="sub">${s.sets.map(x => `${{ warmup: 'W ', drop: 'D ', failure: 'F ' }[x.type] || ''}${fmtSet(x, ex.type)}`).join(' · ')}</div></div>`;
     }).join('')}</div>
-    <div class="row end"><button class="btn" data-act="m-cancel">Close</button></div>`);
+    <div class="row between"><button class="btn ghost" data-act="ex-edit" data-id="${ex.id}">Edit</button><button class="btn" data-act="m-cancel">Close</button></div>`);
 }
 
 async function importFile(file) {
@@ -652,7 +751,12 @@ async function persistInfo() {
   const p = navigator.storage?.persisted ? await navigator.storage.persisted() : false;
   el.textContent = p ? 'The phone has agreed to keep your data.' : 'Not locked in yet. Tap below, and install to the home screen for best results.';
 }
-new MutationObserver(() => persistInfo()).observe(document.getElementById('app'), { childList: true });
+async function backupInfo() {
+  const el = $('#bk-list'); if (!el) return;
+  const list = await listBackups();
+  el.innerHTML = list.length ? list.map(b => `<div class="row between bkrow"><span>${fmtDate(b.at)} · ${b.workouts} workouts</span><button class="btn small ghost" data-act="bk-restore" data-at="${b.at}">Restore</button></div>`).join('') : 'None yet. The first one is saved the next time you open the app after your first workout.';
+}
+new MutationObserver(() => { persistInfo(); backupInfo(); }).observe(document.getElementById('app'), { childList: true });
 
 /* ---------- swipe a set left to delete ---------- */
 let sw = null;
@@ -742,7 +846,9 @@ document.addEventListener('contextmenu', e => { if (e.target.closest('.exhead, .
   load();
   try { await seed(); } catch (e) { console.error(e); $('#app').innerHTML = '<main><p>Could not load starter data. Open once while online.</p></main>'; return; }
   if (state.active) ui.editing = null;
+  try { catalog = await (await fetch('data/catalog.json')).json(); } catch (e) { console.warn('catalogue unavailable', e); }
   render();
+  backupIfDue(state);
   if ('serviceWorker' in navigator) {
     const had = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(console.error);
@@ -754,6 +860,7 @@ document.addEventListener('contextmenu', e => { if (e.target.closest('.exhead, .
   addEventListener('online', () => runSync(false));
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && syncState(state).queue.length) runSync(false);
+    if (!document.hidden) backupIfDue(state);
   });
 })();
 

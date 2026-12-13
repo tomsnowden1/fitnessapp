@@ -109,3 +109,44 @@ test('Strong spellings resolve to library exercises (incl. trailing spaces)', ()
     assert.equal(findExercise(library, strong)?.name, canon, strong);
   assert.equal(new Set(library.map(e => e.name.toLowerCase())).size, library.length, 'no duplicate names');
 });
+
+import { setRecords, sessionBest } from './stats.js';
+import { isDue, trim } from './backup.js';
+const wk = (id, at, sets) => ({ id, startedAt: at, endedAt: at, exercises: [{ id: 'e' + id, exId: 'x', sets }] });
+const st = (weight, reps, extra = {}) => ({ id: `s${weight}x${reps}${extra.id || ''}`, type: 'normal', weight, reps, done: true, ...extra });
+test('setRecords: only beats of earlier history and earlier sets count', () => {
+  const hist = [wk('a', 1, [st(80, 5)])];
+  const ex = { id: 'x', type: 'Weight & reps' };
+  const r = setRecords(hist, ex, [st(70, 5), st(85, 5), st(85, 5, { id: 'b' }), st(90, 1)]);
+  assert.deepEqual([...r.keys()], ['s85x5', 's90x1']);
+  assert.ok(r.get('s85x5').includes('heaviest'));
+});
+test('setRecords: first ever session has no records; warm-ups ignored', () => {
+  const ex = { id: 'x', type: 'Weight & reps' };
+  assert.equal(setRecords([], ex, [st(100, 5)]).size, 0);
+  assert.equal(setRecords([wk('a', 1, [st(80, 5)])], ex, [st(200, 5, { type: 'warmup' })]).size, 0);
+});
+test('sessionBest charts e1RM oldest first', () => {
+  const sessions = [{ at: 2, sets: [st(100, 5)] }, { at: 1, sets: [st(60, 5), st(100, 1, { type: 'warmup' })] }];
+  const p = sessionBest(sessions, 'Weight & reps');
+  assert.deepEqual(p.map(x => x.at), [1, 2]);
+  assert.ok(p[1].value > p[0].value);
+});
+test('backup schedule: weekly, keeps four newest', () => {
+  assert.equal(isDue(null, 5), true);
+  assert.equal(isDue(1000, 1000 + 6 * 86400000), false);
+  assert.equal(isDue(1000, 1000 + 7 * 86400000), true);
+  assert.deepEqual(trim([{ at: 1 }, { at: 5 }, { at: 3 }, { at: 2 }, { at: 4 }]).map(b => b.at), [5, 4, 3, 2]);
+});
+
+test('catalogue: valid, unique, and no clash with the starter library', () => {
+  const cat = JSON.parse(readFileSync(new URL('../data/catalog.json', import.meta.url)));
+  assert.ok(cat.length >= 150);
+  const names = new Set(), n = s => s.trim().toLowerCase();
+  for (const e of library) { names.add(n(e.name)); e.aliases.forEach(a => names.add(n(a))); }
+  for (const c of cat) {
+    assert.ok(['Weight & reps', 'Bodyweight', 'Time', 'Distance'].includes(c.type), c.name);
+    for (const x of [c.name, ...c.aliases]) { assert.ok(!names.has(n(x)), 'duplicate: ' + x); names.add(n(x)); }
+  }
+  assert.equal(new Set(cat.map(c => c.id)).size, cat.length);
+});
