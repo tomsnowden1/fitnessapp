@@ -599,6 +599,11 @@ document.addEventListener('contextmenu', e => { if (e.target.closest('.exhead, .
   try { await seed(); } catch (e) { console.error(e); $('#app').innerHTML = '<main><p>Could not load starter data. Open once while online.</p></main>'; return; }
   if (state.active) ui.editing = null;
   render();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);
+  if ('serviceWorker' in navigator) {
+    const had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(console.error);
+    // A new version took over: reload once so you see it (never mid-workout).
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !state.active) location.reload(); });
+  }
   navigator.storage?.persist?.();
 })();
