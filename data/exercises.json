@@ -1,0 +1,1748 @@
+[
+ {
+  "id": "ex01",
+  "name": "Bird Dog",
+  "aliases": [
+   "Bird dog"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex02",
+  "name": "Seated Leg Curl (Machine)",
+  "aliases": [
+   "Single Seated Leg Curl",
+   "Seated leg curl"
+  ],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": "Single leg. Resting leg down near the seat for a bigger stretch."
+ },
+ {
+  "id": "ex03",
+  "name": "Copenhagen Plank",
+  "aliases": [
+   "Copenhagen Plank (timed)",
+   "Copenhagen"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Time",
+  "bodyPart": "Core",
+  "notes": "Time is per side."
+ },
+ {
+  "id": "ex04",
+  "name": "Face Pull (Cable)",
+  "aliases": [
+   "Face pull"
+  ],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Shoulders",
+  "notes": "Half-kneeling for stability. Condo stack: 68lb = 30.8kg, 73lb = 33.1kg, 77lb = 34.9kg."
+ },
+ {
+  "id": "ex05",
+  "name": "Back Extension",
+  "aliases": [
+   "Back extension",
+   "Hyperextension"
+  ],
+  "equipment": "Other",
+  "type": "Bodyweight",
+  "bodyPart": "Back",
+  "notes": "Log added plate as BW+N."
+ },
+ {
+  "id": "ex06",
+  "name": "Reverse Crunch",
+  "aliases": [
+   "Reverse crunch"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex07",
+  "name": "Lying Leg Curl (Machine)",
+  "aliases": [
+   "Lying leg curl"
+  ],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex08",
+  "name": "Farmers Carry (Dumbbell)",
+  "aliases": [
+   "Farmers Carry Single Arm",
+   "Farmers carry",
+   "Suitcase carry"
+  ],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Full body",
+  "notes": "Single arm. Reps = lengths of the condo gym."
+ },
+ {
+  "id": "ex09",
+  "name": "Hanging Knee Raise",
+  "aliases": [
+   "Hanging knee raise",
+   "Captain's chair knee raise",
+   "Knee Raise (Captain's Chair)"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": "No swinging; curl the pelvis up."
+ },
+ {
+  "id": "ex10",
+  "name": "Bear Crawl Shoulder Tap",
+  "aliases": [
+   "Bear crawl shoulder taps",
+   "Bear crawl taps"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex11",
+  "name": "Glute Drive (Machine)",
+  "aliases": [
+   "Glute drive",
+   "Hip thrust machine"
+  ],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": "Ribs down, no arch at the top."
+ },
+ {
+  "id": "ex12",
+  "name": "Goblet Squat (Kettlebell)",
+  "aliases": [
+   "Goblet squat"
+  ],
+  "equipment": "Kettlebell",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": "25kg kettlebell is the condo ceiling; progress with pauses."
+ },
+ {
+  "id": "ex13",
+  "name": "Calf Press (Machine)",
+  "aliases": [
+   "Calf Press - Seated Leg Press Machine - Single Leg",
+   "Calf press",
+   "Single-leg calf press",
+   "Calf Press on Seated Leg Press",
+   "Calf Press on Leg Press",
+   "Calf Press - Single Leg - Seated Leg Press Machine"
+  ],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": "On the leg press, per leg, full range."
+ },
+ {
+  "id": "ex14",
+  "name": "Plank",
+  "aliases": [
+   "Front plank"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Time",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex15",
+  "name": "Lateral Raise (Cable)",
+  "aliases": [
+   "Lateral raise",
+   "Cable lateral raise"
+  ],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Shoulders",
+  "notes": "Condo stack in lb: 18lb = 8.1kg, 21lb = 9.5kg, 23lb = 10.4kg."
+ },
+ {
+  "id": "ex16",
+  "name": "Dead Bug",
+  "aliases": [
+   "Dead bug"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex17",
+  "name": "Step Down",
+  "aliases": [
+   "Step down",
+   "Step-down"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Legs",
+  "notes": "Knee check: stop if the front of the knee aches."
+ },
+ {
+  "id": "ex18",
+  "name": "Bicep Curl (Dumbbell)",
+  "aliases": [
+   "Bicep curl",
+   "DB curl",
+   "Dumbbell curl"
+  ],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Arms",
+  "notes": "Weight is per hand."
+ },
+ {
+  "id": "ex19",
+  "name": "Pallof Press (Cable)",
+  "aliases": [
+   "Pallof press",
+   "Pallof"
+  ],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Core",
+  "notes": "Reps per side, 2-sec hold. Condo stack: 32lb = 14.5kg, 36lb = 16.3kg, 41lb = 18.6kg."
+ },
+ {
+  "id": "ex20",
+  "name": "Scapular Pull Up",
+  "aliases": [
+   "Scapular Pullups",
+   "Scap pull-up",
+   "Scapular pull-up"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex21",
+  "name": "Tricep Pushdown (Cable)",
+  "aliases": [
+   "Tricep Cable Pull Down (one arm)",
+   "Tricep pulldown",
+   "Tricep pushdown"
+  ],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Arms",
+  "notes": "One arm. Condo cable stack is in lb: 27lb = 12.2kg, 32lb = 14.5kg, 36lb = 16.3kg."
+ },
+ {
+  "id": "ex22",
+  "name": "Single Leg Press (Machine)",
+  "aliases": [
+   "Single Leg Press Machine",
+   "Single-leg press",
+   "Single leg press",
+   "Single Leg Press (weights machine)"
+  ],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": "Per leg. Stop at 90° knee bend."
+ },
+ {
+  "id": "ex23",
+  "name": "Dead Hang",
+  "aliases": [
+   "Hang",
+   "Bar hang"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Time",
+  "bodyPart": "Arms",
+  "notes": ""
+ },
+ {
+  "id": "ex24",
+  "name": "Standing Shoulder Press (Dumbbell)",
+  "aliases": [
+   "Standing Shoulder Press",
+   "Shoulder press",
+   "Overhead press",
+   "OHP",
+   "Shoulder Press (Standing)",
+   "Overhead Press (Dumbbell)"
+  ],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Shoulders",
+  "notes": "Weight is per hand"
+ },
+ {
+  "id": "ex25",
+  "name": "Bench Press (Barbell)",
+  "aliases": [
+   "Bench",
+   "Bench press",
+   "Barbell bench"
+  ],
+  "equipment": "Barbell",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex26",
+  "name": "Pull Up",
+  "aliases": [
+   "Pull-up",
+   "Pullup"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex27",
+  "name": "Inverted Row",
+  "aliases": [
+   "Australian pull-up",
+   "Australian pull up",
+   "Bodyweight row"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex28",
+  "name": "Chest Dip",
+  "aliases": [
+   "Dip",
+   "Dips"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex29",
+  "name": "Chest Press (Machine)",
+  "aliases": [
+   "Machine chest press"
+  ],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex30",
+  "name": "Chin Up",
+  "aliases": [
+   "Chin-up",
+   "Chinup",
+   "Chin Up (15 sec gaps)"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex31",
+  "name": "Seated Row (Machine)",
+  "aliases": [
+   "Seated row",
+   "Seated Row (Cable)",
+   "Cable row",
+   "Seated Cable Row"
+  ],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex32",
+  "name": "Lat Pulldown (Cable)",
+  "aliases": [
+   "Lat pulldown",
+   "Cable lat pulldown",
+   "Pulldown"
+  ],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex33",
+  "name": "Romanian Deadlift (Dumbbell)",
+  "aliases": [
+   "DB RDL",
+   "RDL",
+   "Dumbbell RDL"
+  ],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex34",
+  "name": "Leg Press (Machine)",
+  "aliases": [
+   "Leg press",
+   "Seated Leg Press (Machine)"
+  ],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex35",
+  "name": "Bench Press (Dumbbell)",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex36",
+  "name": "Squat (Barbell)",
+  "aliases": [],
+  "equipment": "Barbell",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex37",
+  "name": "Bent Over One Arm Row (Dumbbell)",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex38",
+  "name": "Russian Twists (weighted)",
+  "aliases": [],
+  "equipment": "Other",
+  "type": "Weight & reps",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex39",
+  "name": "Shrug (Dumbbell)",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Shoulders",
+  "notes": ""
+ },
+ {
+  "id": "ex40",
+  "name": "Tricep Kickback (Dumbbell)",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Arms",
+  "notes": ""
+ },
+ {
+  "id": "ex41",
+  "name": "Push Up",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex42",
+  "name": "Single Leg RDL",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex43",
+  "name": "Cable Overhead Tricep Push",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Arms",
+  "notes": ""
+ },
+ {
+  "id": "ex44",
+  "name": "Trap Bar Deadlift",
+  "aliases": [],
+  "equipment": "Barbell",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex45",
+  "name": "V Up",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex46",
+  "name": "Glute Bridge (single leg)",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex47",
+  "name": "Bicep Curl (Barbell)",
+  "aliases": [],
+  "equipment": "Barbell",
+  "type": "Weight & reps",
+  "bodyPart": "Arms",
+  "notes": ""
+ },
+ {
+  "id": "ex48",
+  "name": "Chest Fly (Dumbbell)",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex49",
+  "name": "Side Bend (Dumbbell)",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex50",
+  "name": "Single Cable Crossover (AthleanX)",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex51",
+  "name": "Crunch",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex52",
+  "name": "Lat Pulldown (Machine)",
+  "aliases": [],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex53",
+  "name": "Cable Straight Arm Pull-down",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex54",
+  "name": "Bench Press (Smith Machine)",
+  "aliases": [],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex55",
+  "name": "Bicep Curl (Cable)",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Arms",
+  "notes": ""
+ },
+ {
+  "id": "ex56",
+  "name": "Reverse Lunge (Single Leg)",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex57",
+  "name": "Reverse Fly (Cable)",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Shoulders",
+  "notes": ""
+ },
+ {
+  "id": "ex58",
+  "name": "Kettlebell Swing",
+  "aliases": [],
+  "equipment": "Kettlebell",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex59",
+  "name": "Triceps Pushdown (Cable - Straight Bar)",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Arms",
+  "notes": ""
+ },
+ {
+  "id": "ex60",
+  "name": "Lateral Raise (Dumbbell)",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Shoulders",
+  "notes": ""
+ },
+ {
+  "id": "ex61",
+  "name": "Bulgarian Split Squat",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex62",
+  "name": "Leg Extension (Machine)",
+  "aliases": [],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex63",
+  "name": "Cable Crossover",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex64",
+  "name": "Skullcrusher (Dumbbell)",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Arms",
+  "notes": ""
+ },
+ {
+  "id": "ex65",
+  "name": "Leg Raise Slow Down",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex66",
+  "name": "Abs",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex67",
+  "name": "Cable Pull Through",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex68",
+  "name": "Deadlift (Barbell)",
+  "aliases": [],
+  "equipment": "Barbell",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex69",
+  "name": "Cable Fly",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex70",
+  "name": "Cable Woodchops (high-low)",
+  "aliases": [
+   "Cable Woodchops (high-low) #axe"
+  ],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex71",
+  "name": "Triceps Extension",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Arms",
+  "notes": ""
+ },
+ {
+  "id": "ex72",
+  "name": "Pigeon Stretch",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Time",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex73",
+  "name": "Shoulder Press Single Arm",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Shoulders",
+  "notes": ""
+ },
+ {
+  "id": "ex74",
+  "name": "Kettlebell Windmill",
+  "aliases": [],
+  "equipment": "Kettlebell",
+  "type": "Weight & reps",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex75",
+  "name": "Incline Bench Press (Dumbbell)",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex76",
+  "name": "Boat Hold",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Time",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex77",
+  "name": "Iso-Lateral Chest Press (Machine)",
+  "aliases": [],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex78",
+  "name": "Lat Pulldown (Single Arm)",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex79",
+  "name": "Decline Leg Raise",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex80",
+  "name": "Side Plank",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Time",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex81",
+  "name": "Single Leg Cable RDL",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex82",
+  "name": "Cable Front Raise Single Arm",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Shoulders",
+  "notes": ""
+ },
+ {
+  "id": "ex83",
+  "name": "Tricep extension (rope)",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Arms",
+  "notes": ""
+ },
+ {
+  "id": "ex84",
+  "name": "Lying Single Leg Curl",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex85",
+  "name": "Ab Wheel",
+  "aliases": [],
+  "equipment": "Other",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex86",
+  "name": "Seated Calf Raise (Plate Loaded)",
+  "aliases": [],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex87",
+  "name": "Bicycle Crunch",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex88",
+  "name": "Hip Abductor (Machine)",
+  "aliases": [],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex89",
+  "name": "Hip Adductor (Machine)",
+  "aliases": [],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex90",
+  "name": "Close Grip DB Bench Press",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex91",
+  "name": "Sit Up (weighted)",
+  "aliases": [],
+  "equipment": "Other",
+  "type": "Weight & reps",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex92",
+  "name": "Single Leg Hamstring Bridge Hold",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Time",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex93",
+  "name": "RKC Plank",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Time",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex94",
+  "name": "Preacher Curl (Machine)",
+  "aliases": [],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Arms",
+  "notes": ""
+ },
+ {
+  "id": "ex95",
+  "name": "Single tricep extension",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Arms",
+  "notes": ""
+ },
+ {
+  "id": "ex96",
+  "name": "Incline Curl (Dumbbell)",
+  "aliases": [
+   "Incline DB Curl"
+  ],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Arms",
+  "notes": ""
+ },
+ {
+  "id": "ex97",
+  "name": "Incline Bench Press (Barbell)",
+  "aliases": [],
+  "equipment": "Barbell",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex98",
+  "name": "Leg Raise Hip Up",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex99",
+  "name": "Hammer Curl (Dumbbell)",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Arms",
+  "notes": ""
+ },
+ {
+  "id": "ex100",
+  "name": "Box Squat (Barbell)",
+  "aliases": [],
+  "equipment": "Barbell",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex101",
+  "name": "BayBlades",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex102",
+  "name": "Iso-Lateral Low Row",
+  "aliases": [],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex103",
+  "name": "Romanian Deadlift (Barbell)",
+  "aliases": [],
+  "equipment": "Barbell",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex104",
+  "name": "V Up (weighted)",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Weight & reps",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex105",
+  "name": "Bench Press - Close Grip (Barbell)",
+  "aliases": [],
+  "equipment": "Barbell",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex106",
+  "name": "Kettlebell Turkish Get Up",
+  "aliases": [],
+  "equipment": "Kettlebell",
+  "type": "Weight & reps",
+  "bodyPart": "Full body",
+  "notes": ""
+ },
+ {
+  "id": "ex107",
+  "name": "Bear Crawl",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Time",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex108",
+  "name": "Half Kneeling Cable Row",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex109",
+  "name": "Cable Hip Ab/dduction",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex110",
+  "name": "Cossack Squats",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex111",
+  "name": "Iso-Lateral Wide Pull Down",
+  "aliases": [],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex112",
+  "name": "Hip Thrust (Barbell)",
+  "aliases": [],
+  "equipment": "Barbell",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex113",
+  "name": "Rotator Cuff (Cable)",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Shoulders",
+  "notes": ""
+ },
+ {
+  "id": "ex114",
+  "name": "Box Jump",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex115",
+  "name": "Dynamic Side Plank",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex116",
+  "name": "TWY",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex117",
+  "name": "Vipr Rotation (across and diaganol)",
+  "aliases": [],
+  "equipment": "Other",
+  "type": "Weight & reps",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex118",
+  "name": "Hammer Curl (Seated)",
+  "aliases": [
+   "Hammer Curl Seated"
+  ],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Arms",
+  "notes": ""
+ },
+ {
+  "id": "ex119",
+  "name": "Reverse Lunge (Smith)",
+  "aliases": [],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex120",
+  "name": "Single Arm Cable Row",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex121",
+  "name": "Kettlebell Around the World",
+  "aliases": [],
+  "equipment": "Kettlebell",
+  "type": "Weight & reps",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex122",
+  "name": "Plank Tri Kickback",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Arms",
+  "notes": ""
+ },
+ {
+  "id": "ex123",
+  "name": "World's Greatest Stretch",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Full body",
+  "notes": ""
+ },
+ {
+  "id": "ex124",
+  "name": "Push-up to Downward Dog",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex125",
+  "name": "Suitcase Hold (timed)",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Time",
+  "bodyPart": "Full body",
+  "notes": ""
+ },
+ {
+  "id": "ex126",
+  "name": "Russian Twist",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex127",
+  "name": "Lunge (Bodyweight)",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex128",
+  "name": "DB Incline Power Bomb",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex129",
+  "name": "T Spine Rotation",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex130",
+  "name": "Tibalis Raises",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex131",
+  "name": "Sit Up",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex132",
+  "name": "Reverse Fly (Dumbbell)",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Shoulders",
+  "notes": ""
+ },
+ {
+  "id": "ex133",
+  "name": "Ice Skaters",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex134",
+  "name": "90° Hamstring Bridge",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Time",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex135",
+  "name": "90° Hang on Box",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Time",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex136",
+  "name": "Split Squat Hold",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Time",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex137",
+  "name": "Short Plyo Lunge",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex138",
+  "name": "Banded Plyo Pushups",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex139",
+  "name": "Tall Kneeling Rainbow Slams",
+  "aliases": [],
+  "equipment": "Other",
+  "type": "Weight & reps",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex140",
+  "name": "TRX Row (wide)",
+  "aliases": [],
+  "equipment": "Other",
+  "type": "Bodyweight",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex141",
+  "name": "Single Leg Extension",
+  "aliases": [],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex142",
+  "name": "Standing Leg Curl",
+  "aliases": [],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex143",
+  "name": "Speed Bench Press",
+  "aliases": [],
+  "equipment": "Barbell",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex144",
+  "name": "Leap",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex145",
+  "name": "Rack Pull (Barbell)",
+  "aliases": [],
+  "equipment": "Barbell",
+  "type": "Weight & reps",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex146",
+  "name": "Shoulder Press (Machine)",
+  "aliases": [],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Shoulders",
+  "notes": ""
+ },
+ {
+  "id": "ex147",
+  "name": "Seated Calf Raise (Machine)",
+  "aliases": [],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex148",
+  "name": "90 90s",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex149",
+  "name": "Elbow to Knee Sit Up (foot supported)",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex150",
+  "name": "Elevated Leg/Knee Raise (Parallel/Dip Bars)",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex151",
+  "name": "Pectoral fly",
+  "aliases": [],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex152",
+  "name": "Incline Row (Dumbbell)",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex153",
+  "name": "Frog Crunch",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex154",
+  "name": "Hamstring Walk Outs",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex155",
+  "name": "90° Sit Ups w/ Reach",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex156",
+  "name": "Half Kneeling F Planes",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Shoulders",
+  "notes": ""
+ },
+ {
+  "id": "ex157",
+  "name": "Single Leg Hops",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Time",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex158",
+  "name": "Dead Bug (kickout)",
+  "aliases": [],
+  "equipment": "Other",
+  "type": "Weight & reps",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex159",
+  "name": "Adductor Plank",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Time",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex160",
+  "name": "Prone W Raises",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex161",
+  "name": "High Plank (toes taps)",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex162",
+  "name": "Alternating Bench Press",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex163",
+  "name": "Prone W Hold",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex164",
+  "name": "DB Rolling Arm Bar",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Shoulders",
+  "notes": ""
+ },
+ {
+  "id": "ex165",
+  "name": "Assisted Side Glute Plank",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Time",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex166",
+  "name": "3 Part 90/90 Lift",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex167",
+  "name": "Close Grip Pull Down",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex168",
+  "name": "Lunge Rotation",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex169",
+  "name": "Side Kicks",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex170",
+  "name": "Iso-Lateral Decline Press",
+  "aliases": [],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex171",
+  "name": "Seated Row Machine (Single Arm)",
+  "aliases": [],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex172",
+  "name": "Cable Abduction",
+  "aliases": [],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex173",
+  "name": "Pec Deck (Machine)",
+  "aliases": [],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex174",
+  "name": "High Knee Skips",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex175",
+  "name": "L Raises",
+  "aliases": [
+   "L-Raise"
+  ],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Shoulders",
+  "notes": ""
+ },
+ {
+  "id": "ex176",
+  "name": "Reverse Sled (real)",
+  "aliases": [
+   "Reverse Sled"
+  ],
+  "equipment": "Other",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex177",
+  "name": "Triceps Extension (Dumbbell)",
+  "aliases": [],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Arms",
+  "notes": ""
+ },
+ {
+  "id": "ex178",
+  "name": "Mountain Climber",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex179",
+  "name": "Glute Kickback (Machine)",
+  "aliases": [],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex180",
+  "name": "Shoulder Push Up",
+  "aliases": [],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Shoulders",
+  "notes": ""
+ }
+]
