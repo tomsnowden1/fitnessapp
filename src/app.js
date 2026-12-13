@@ -1,0 +1,513 @@
+import { state, load, save, flush, seed, addPlanned, startWorkout, replaceAll } from './store.js';
+import {
+  uid, newSet, TYPES, fmtNum, fmtTime, parseTime, parseRepsText, fmtRepsPlan, fmtSet, previousSets,
+  workoutVolume, toText, platesPerSide, findExercise,
+} from './lib.js';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const fmtDate = d => {
+  const x = typeof d === 'string' ? new Date(d + 'T00:00:00') : new Date(d);
+  return `${String(x.getDate()).padStart(2, '0')} ${MON[x.getMonth()]} ${x.getFullYear()}`;
+};
+const exById = id => state.exercises.find(e => e.id === id);
+const clone = o => JSON.parse(JSON.stringify(o));
+
+const ui = { tab: 'workout', editing: null /* 'active' | 'template' */, draft: null, search: '', part: '', open: {}, histOpen: null, modalResolve: null };
+
+/* ---------- small modal helpers ---------- */
+function modal(html) { $('#modal').innerHTML = `<div class="sheet-bg" data-act="m-cancel"></div><div class="sheet">${html}</div>`; $('#modal').hidden = false; }
+function closeModal(v = null) { $('#modal').hidden = true; $('#modal').innerHTML = ''; const r = ui.modalResolve; ui.modalResolve = null; r && r(v); }
+function ask(html) { return new Promise(res => { ui.modalResolve = res; modal(html); }); }
+const askText = (title, value = '', ph = '') => ask(`<h3>${esc(title)}</h3><input id="m-text" class="txt" value="${esc(value)}" placeholder="${esc(ph)}" autofocus>
+  <div class="row end"><button class="btn ghost" data-act="m-cancel">Cancel</button><button class="btn" data-act="m-text-ok">OK</button></div>`);
+const choose = (title, opts) => ask(`<h3>${esc(title)}</h3>${opts.map((o, i) =>
+  `<button class="opt ${o.danger ? 'danger' : ''}" data-act="m-pick" data-i="${i}">${esc(o.label)}</button>`).join('')}
+  <button class="opt ghost" data-act="m-cancel">Cancel</button>`).then(i => i == null ? null : opts[i].value);
+const confirmBox = (title, msg, ok = 'OK', danger = false) => ask(`<h3>${esc(title)}</h3><p>${esc(msg)}</p>
+  <div class="row end"><button class="btn ghost" data-act="m-cancel">Cancel</button><button class="btn ${danger ? 'dangerbtn' : ''}" data-act="m-yes">${esc(ok)}</button></div>`).then(v => v === true);
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 1800); }
+
+/* ---------- current editor target ---------- */
+const cur = () => ui.editing === 'active' ? state.active : ui.draft;
+const mode = () => ui.editing === 'active' ? 'workout' : 'template';
+
+/* ---------- rendering ---------- */
+function render() {
+  const y = window.scrollY;
+  const app = $('#app');
+  if (ui.editing && cur()) app.innerHTML = renderEditor();
+  else { ui.editing = null; app.innerHTML = renderTab() + renderNav(); }
+  window.scrollTo(0, y);
+  tick();
+}
+
+function renderNav() {
+  const tabs = [['workout', '🏋️', 'Workout'], ['history', '🕘', 'History'], ['exercises', '📚', 'Exercises'], ['settings', '⚙️', 'Settings']];
+  const bar = state.active ? `<div class="resume" data-act="resume"><span>Workout in progress · <b id="clock2"></b></span><span>Resume ›</span></div>` : '';
+  return bar + `<nav>${tabs.map(([k, i, l]) => `<button class="${ui.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}"><span>${i}</span>${l}</button>`).join('')}</nav>`;
+}
+
+function renderTab() {
+  return { workout: tabWorkout, history: tabHistory, exercises: tabExercises, settings: tabSettings }[ui.tab]();
+}
+
+/* Workout tab: start, planned, folders/templates */
+function tabWorkout() {
+  const planned = state.templates.filter(t => t.planned && !t.planned.doneWorkoutId).sort((a, b) => a.planned.date.localeCompare(b.planned.date));
+  const plain = state.templates.filter(t => !t.planned);
+  const tplCard = t => `<div class="card tpl">
+      <div class="grow" data-act="tpl-menu" data-id="${t.id}">
+        <b>${esc(t.name)}</b>${t.planned ? `<span class="pill">${fmtDate(t.planned.date)}</span>` : ''}
+        <div class="sub">${t.exercises.length} exercises · ${esc(t.exercises.slice(0, 3).map(e => exById(e.exId)?.name.replace(/ \(.*\)/, '')).join(', '))}…</div>
+      </div>
+      <button class="btn small" data-act="tpl-start" data-id="${t.id}">Start</button>
+      <button class="icon" data-act="tpl-menu" data-id="${t.id}">⋯</button></div>`;
+  const folderBlock = (f) => {
+    const items = plain.filter(t => t.folderId === (f ? f.id : null));
+    if (!f && !items.length) return '';
+    const open = f ? ui.open[f.id] !== false : true;
+    return `<div class="folder">${f ? `<div class="fhead"><button class="link" data-act="folder-toggle" data-id="${f.id}">${open ? '▾' : '▸'} ${esc(f.name)} <small>(${items.length})</small></button><button class="icon" data-act="folder-menu" data-id="${f.id}">⋯</button></div>` : ''}${open ? items.map(tplCard).join('') || '<div class="sub pad">Empty folder</div>' : ''}</div>`;
+  };
+  return `<header><h1>Workout</h1></header><main>
+    <button class="btn big" data-act="start-empty">＋ Start empty workout</button>
+    ${planned.length ? `<h2>Planned</h2>${planned.map(tplCard).join('')}` : ''}
+    <div class="row between"><h2>Templates</h2><span><button class="btn small ghost" data-act="folder-new">＋ Folder</button> <button class="btn small ghost" data-act="tpl-new">＋ Template</button></span></div>
+    ${folderBlock(null)}${state.folders.map(folderBlock).join('')}
+    ${!plain.length && !state.folders.length ? '<div class="sub pad">No templates yet. Finish a workout and save it as one, or tap ＋ Template.</div>' : ''}
+  </main>`;
+}
+
+/* History */
+function tabHistory() {
+  const list = [...state.history].sort((a, b) => b.endedAt - a.endedAt);
+  return `<header><h1>History</h1></header><main>${list.map(w => {
+    const open = ui.histOpen === w.id;
+    return `<div class="card col"><div class="row between" data-act="hist-toggle" data-id="${w.id}">
+      <div><b>${esc(w.name)}</b><div class="sub">${fmtDate(w.startedAt)} · ${Math.max(1, Math.round((w.endedAt - w.startedAt) / 60000))} min · ${workoutVolume(w, state.exercises).toLocaleString('en-AU')} kg</div></div><span>${open ? '▾' : '▸'}</span></div>
+      ${open ? `<div class="hist">${w.exercises.map(e => `<div><b>${esc(exById(e.exId)?.name)}</b><div class="sub">${e.sets.filter(s => s.done).map(s => `${{ warmup: 'W ', drop: 'D ', failure: 'F ' }[s.type] || ''}${fmtSet(s, exById(e.exId)?.type)}${s.rpe ? ' @' + s.rpe : ''}`).join(' · ')}</div></div>`).join('')}
+      <div class="row"><button class="btn small ghost" data-act="hist-copy" data-id="${w.id}">Copy as text</button><button class="btn small ghost" data-act="hist-template" data-id="${w.id}">Save as template</button><button class="btn small ghost" data-act="hist-again" data-id="${w.id}">Repeat</button><button class="btn small dangerbtn" data-act="hist-del" data-id="${w.id}">Delete</button></div></div>` : ''}</div>`;
+  }).join('') || '<div class="sub pad">No workouts yet. Finish one and it shows up here.</div>'}</main>`;
+}
+
+/* Exercise library */
+function tabExercises() {
+  const parts = [...new Set(state.exercises.map(e => e.bodyPart).filter(Boolean))].sort();
+  const q = ui.search.toLowerCase();
+  const list = state.exercises.filter(e => (!q || (e.name + ' ' + e.aliases.join(' ')).toLowerCase().includes(q)) && (!ui.part || e.bodyPart === ui.part))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return `<header><h1>Exercises</h1><button class="btn small" data-act="ex-new">＋ New</button></header><main>
+    <input class="txt" id="ex-search" placeholder="Search ${state.exercises.length} exercises" value="${esc(ui.search)}">
+    <div class="chips"><button class="chip ${!ui.part ? 'on' : ''}" data-act="part" data-p="">All</button>${parts.map(p => `<button class="chip ${ui.part === p ? 'on' : ''}" data-act="part" data-p="${esc(p)}">${esc(p)}</button>`).join('')}</div>
+    ${list.map(e => `<div class="card" data-act="ex-edit" data-id="${e.id}"><div class="grow"><b>${esc(e.name)}</b>${e.archived ? ' <span class="pill">archived</span>' : ''}<div class="sub">${esc([e.bodyPart, e.equipment, e.type].filter(Boolean).join(' · '))}</div></div><span>›</span></div>`).join('')}</main>`;
+}
+
+/* Settings */
+function tabSettings() {
+  return `<header><h1>Settings</h1></header><main>
+    <div class="card col"><b>Plate calculator</b>
+      <label>Bar weight (kg)<input class="txt" id="set-bar" inputmode="decimal" value="${state.settings.bar}"></label>
+      <label>Plates you have, kg per plate<input class="txt" id="set-plates" value="${state.settings.plates.join(', ')}"></label></div>
+    <div class="card col"><b>Import a workout from text</b><div class="sub">Paste a Planned workout body from Notion (the ### Exercise format). It becomes a Planned workout.</div>
+      <button class="btn" data-act="import-text">Paste workout text</button></div>
+    <div class="card col"><b>Backup</b><div class="sub">Your data lives only on this phone. Save a backup file now and then.</div>
+      <div class="row"><button class="btn" data-act="export">Save backup</button><button class="btn ghost" data-act="import-file">Restore backup</button></div>
+      <input type="file" id="file" accept="application/json" hidden></div>
+    <div class="card col"><b>Storage</b><div class="sub" id="persist">Checking…</div><button class="btn ghost" data-act="persist">Ask the phone to keep my data</button></div>
+    <div class="card col"><b>Danger zone</b><button class="btn dangerbtn" data-act="reset">Erase everything on this phone</button></div>
+    <div class="sub pad">Gym Log · Phase 2 · kg only</div></main>`;
+}
+
+/* ---------- workout / template editor ---------- */
+function renderEditor() {
+  const w = cur(), m = mode();
+  const head = m === 'workout'
+    ? `<button class="link danger" data-act="ed-cancel">Cancel</button><div class="clock"><span id="clock"></span></div><button class="btn small" data-act="ed-finish">Finish</button>`
+    : `<button class="link" data-act="ed-cancel">Cancel</button><div class="clock">Template</div><button class="btn small" data-act="ed-save">Save</button>`;
+  return `<header class="edhead">${head}</header><main class="editor">
+    <input class="title" data-f="wname" value="${esc(w.name)}" placeholder="Name">
+    ${w.planned ? `<div class="sub">Planned ${fmtDate(w.planned.date)}${w.planned.coach ? ' · ' + esc(w.planned.coach) : ''}</div>` : ''}
+    ${w.exercises.map((e, i) => exCard(w, e, i, m)).join('')}
+    <button class="btn big ghost" data-act="ex-add">＋ Add exercise</button>
+    <div class="spacer"></div></main>`;
+}
+
+function exCard(w, e, i, m) {
+  const lib = exById(e.exId) || { name: 'Unknown', type: 'Weight & reps' };
+  const type = lib.type;
+  const prev = m === 'workout' ? previousSets(state.history, e.exId) : [];
+  const hue = e.superset ? (e.superset.charCodeAt(0) - 65) * 67 + 190 : 0;
+  const cols = type === 'Time' ? 'time' : 'wr';
+  let normalN = 0;
+  const rows = e.sets.map((s, j) => {
+    const label = { warmup: 'W', drop: 'D', failure: 'F' }[s.type] || String(++normalN);
+    const p = prev[j];
+    const prevTxt = p ? fmtSet(p, type) : '–';
+    const wPh = p?.weight != null ? fmtNum(p.weight) : (s.weight != null ? '' : '');
+    const repPh = s.tMin != null ? fmtRepsPlan(s) : (p?.reps ?? '');
+    let cells;
+    if (type === 'Time') {
+      cells = `<input class="in" data-f="timeSec" data-s="${s.id}" inputmode="numeric" value="${s.timeSec != null ? fmtTime(s.timeSec) : ''}" placeholder="${p ? fmtTime(p.timeSec) : 's or m:ss'}">`;
+    } else {
+      const repVal = m === 'template' ? fmtRepsPlan(s) : (s.reps ?? '');
+      cells = `<input class="in" data-f="weight" data-s="${s.id}" inputmode="decimal" value="${fmtNum(s.weight)}" placeholder="${type === 'Bodyweight' ? 'BW' : wPh}">
+        <input class="in" data-f="reps" data-s="${s.id}" ${m === 'template' ? 'inputmode="text"' : 'inputmode="numeric"'} value="${repVal}" placeholder="${repPh}">`;
+    }
+    return `<div class="set ${cols} ${m} ${s.done ? 'done' : ''}" >
+      <button class="setno t-${s.type}" data-act="set-type" data-e="${e.id}" data-s="${s.id}">${label}</button>
+      ${m === 'workout' ? `<button class="prev" data-act="use-prev" data-e="${e.id}" data-s="${s.id}" data-j="${j}">${esc(prevTxt)}</button>` : ''}
+      ${cells}
+      <input class="in rpe" data-f="rpe" data-s="${s.id}" inputmode="decimal" value="${s.rpe ?? ''}" placeholder="RPE">
+      ${m === 'workout' ? `<button class="chk" data-act="set-done" data-e="${e.id}" data-s="${s.id}">✓</button>` : `<button class="icon" data-act="set-del" data-e="${e.id}" data-s="${s.id}">✕</button>`}
+    </div>`;
+  }).join('');
+  const heads = type === 'Time' ? ['SET', m === 'workout' ? 'PREVIOUS' : null, 'TIME', 'RPE'] : ['SET', m === 'workout' ? 'PREVIOUS' : null, type === 'Bodyweight' ? '+KG' : 'KG', 'REPS', 'RPE'];
+  return `<section class="ex" style="${e.superset ? `--ss:hsl(${hue} 80% 60%)` : ''}" data-ex="${e.id}">
+    <div class="exhead"><div class="grow"><b class="exname">${esc(lib.name)}</b>${e.superset ? `<span class="ss">Superset ${e.superset}</span>` : ''}${e.restSec ? `<span class="pill">rest ${fmtTime(e.restSec)}</span>` : ''}</div>
+      <button class="icon" data-act="ex-menu" data-e="${e.id}">⋯</button></div>
+    ${e.note ? `<div class="note">${esc(e.note)}</div>` : ''}
+    <div class="set head ${cols} ${m}">${heads.filter(Boolean).map(h => `<span>${h}</span>`).join('')}<span></span></div>
+    ${rows}
+    <button class="addset" data-act="set-add" data-e="${e.id}">＋ Add set</button></section>`;
+}
+
+function tick() {
+  const w = state.active;
+  if (!w) return;
+  const s = Math.max(0, Math.floor((Date.now() - w.startedAt) / 1000));
+  const t = `${Math.floor(s / 3600) ? Math.floor(s / 3600) + ':' : ''}${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  const a = $('#clock'), b = $('#clock2');
+  if (a) a.textContent = t;
+  if (b) b.textContent = t;
+}
+setInterval(tick, 1000);
+
+/* ---------- editor actions ---------- */
+const findEx = id => cur().exercises.find(e => e.id === id);
+const findSet = (e, sid) => e.sets.find(s => s.id === sid);
+
+async function exMenu(eid) {
+  const w = cur(), i = w.exercises.findIndex(e => e.id === eid), e = w.exercises[i];
+  const lib = exById(e.exId);
+  const opts = [
+    { label: '🧮 Plate calculator', value: 'plates' },
+    { label: '📝 Edit note', value: 'note' },
+    { label: '⏱ Set rest hint', value: 'rest' },
+  ];
+  if (i > 0) opts.push({ label: e.superset && w.exercises[i - 1].superset === e.superset ? '🔗 Remove from superset' : '🔗 Superset with the one above', value: 'ss' });
+  else if (e.superset) opts.push({ label: '🔗 Remove from superset', value: 'ss' });
+  if (i > 0) opts.push({ label: '⬆ Move up', value: 'up' });
+  if (i < w.exercises.length - 1) opts.push({ label: '⬇ Move down', value: 'down' });
+  opts.push({ label: '🗑 Remove exercise', value: 'del', danger: true });
+  const v = await choose(lib?.name || 'Exercise', opts);
+  if (!v) return;
+  if (v === 'plates') { plateCalc(e); return; }
+  if (v === 'note') { const n = await askText('Note', e.note || ''); if (n !== null) e.note = n.trim() || null; }
+  if (v === 'rest') { const n = await askText('Rest hint (e.g. 90s, 2m). No timer, just a reminder.', e.restSec ? fmtTime(e.restSec) : ''); if (n !== null) { const t = /m$/.test(n.trim()) ? parseFloat(n) * 60 : parseTime(n); e.restSec = t || null; } }
+  if (v === 'up' || v === 'down') { const j = v === 'up' ? i - 1 : i + 1;[w.exercises[i], w.exercises[j]] = [w.exercises[j], w.exercises[i]]; }
+  if (v === 'ss') {
+    const prev = w.exercises[i - 1];
+    if (e.superset && prev && prev.superset === e.superset || (!prev && e.superset)) e.superset = null;
+    else { const used = new Set(w.exercises.map(x => x.superset).filter(Boolean)); const L = prev.superset || [...'ABCDEFGHIJ'].find(c => !used.has(c)); prev.superset = L; e.superset = L; }
+    for (const L of new Set(w.exercises.map(x => x.superset).filter(Boolean))) if (w.exercises.filter(x => x.superset === L).length < 2) w.exercises.forEach(x => { if (x.superset === L) x.superset = null; });
+  }
+  if (v === 'del') { if (!await confirmBox('Remove exercise?', `${lib?.name} and its sets will be removed.`, 'Remove', true)) return; w.exercises.splice(i, 1); }
+  save(); render();
+}
+
+function plateCalc(e) {
+  const w = cur();
+  const last = [...e.sets].reverse().find(s => s.weight);
+  const t = last?.weight || 60;
+  modal(`<h3>Plate calculator</h3><label>Target weight (kg)<input class="txt" id="pc-target" inputmode="decimal" value="${t}"></label>
+    <div id="pc-out"></div><div class="sub">Bar ${state.settings.bar} kg · plates ${state.settings.plates.join(', ')} (change in Settings)</div>
+    <div class="row end"><button class="btn" data-act="m-cancel">Done</button></div>`);
+  const upd = () => {
+    const r = platesPerSide(parseFloat($('#pc-target').value) || 0, state.settings.bar, state.settings.plates);
+    $('#pc-out').innerHTML = r.error ? `<p class="warn">${r.error}</p>` :
+      `<p class="big">Each side: <b>${r.perSide.map(p => `${p.count}×${p.plate}`).join(' + ') || 'just the bar'}</b></p>${r.remainder ? `<p class="warn">Closest you can make is ${fmtNum(parseFloat($('#pc-target').value) - r.remainder)} kg (${r.remainder} kg short).</p>` : ''}`;
+  };
+  $('#pc-target').addEventListener('input', upd); upd();
+}
+
+function addExercises() {
+  const draw = () => {
+    const q = ($('#pick-q')?.value || '').toLowerCase();
+    $('#pick-list').innerHTML = state.exercises.filter(x => !x.archived && (!q || (x.name + ' ' + x.aliases.join(' ')).toLowerCase().includes(q)))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(x => `<button class="opt" data-act="pick-ex" data-id="${x.id}">${esc(x.name)}<small>${esc(x.bodyPart || '')}</small></button>`).join('') || '<div class="sub">No match</div>';
+  };
+  modal(`<h3>Add exercise</h3><input class="txt" id="pick-q" placeholder="Search" autofocus><div id="pick-list" class="picklist"></div>
+    <div class="row between"><button class="btn ghost" data-act="pick-new">＋ New exercise</button><button class="btn" data-act="m-cancel">Done</button></div>`);
+  $('#pick-q').addEventListener('input', draw); draw();
+}
+function pushExercise(exId) {
+  const lib = exById(exId), w = cur();
+  const s = newSet({ type: 'normal' });
+  w.exercises.push({ id: uid(), exId, restSec: null, superset: null, note: null, sets: [s] });
+  save(); render(); toast(`Added ${lib.name}`);
+}
+
+function exerciseForm(ex) {
+  const isNew = !ex;
+  ex = ex || { id: uid(), name: '', aliases: [], bodyPart: '', equipment: '', type: 'Weight & reps', notes: '' };
+  return ask(`<h3>${isNew ? 'New exercise' : 'Edit exercise'}</h3>
+    <label>Name<input class="txt" id="f-name" value="${esc(ex.name)}" placeholder="Bench Press (Barbell)"></label>
+    <label>Also known as (separate with ;)<input class="txt" id="f-alias" value="${esc(ex.aliases.join('; '))}"></label>
+    <div class="two"><label>Body part<input class="txt" id="f-part" value="${esc(ex.bodyPart)}"></label><label>Equipment<input class="txt" id="f-eq" value="${esc(ex.equipment)}"></label></div>
+    <label>Type<select class="txt" id="f-type">${TYPES.map(t => `<option ${t === ex.type ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+    <label>Notes<textarea class="txt" id="f-notes" rows="2">${esc(ex.notes)}</textarea></label>
+    <div class="row between">${isNew ? '<span></span>' : `<span><button class="btn small ghost" data-act="f-archive">${ex.archived ? 'Unarchive' : 'Archive'}</button> <button class="btn small dangerbtn" data-act="f-del">Delete</button></span>`}
+    <span><button class="btn ghost" data-act="m-cancel">Cancel</button> <button class="btn" data-act="f-save">Save</button></span></div>`)
+    .then(r => {
+      if (!r) return null;
+      if (r.del) {
+        const used = state.templates.some(t => t.exercises.some(e => e.exId === ex.id)) || state.history.some(h => h.exercises.some(e => e.exId === ex.id));
+        if (used) { toast('In use. Archive it instead.'); return null; }
+        state.exercises = state.exercises.filter(x => x.id !== ex.id); save(); return 'deleted';
+      }
+      if (r.archive) ex.archived = !ex.archived;
+      else {
+        const name = r.name.trim();
+        if (!name) { toast('Needs a name'); return null; }
+        const clash = findExercise(state.exercises.filter(x => x.id !== ex.id), name);
+        if (clash) { toast(`"${clash.name}" already exists`); return null; }
+        Object.assign(ex, { name, aliases: r.alias.split(';').map(s => s.trim()).filter(Boolean), bodyPart: r.part.trim(), equipment: r.eq.trim(), type: r.type, notes: r.notes.trim() });
+      }
+      if (isNew) state.exercises.push(ex);
+      save(); return ex;
+    });
+}
+const formVals = () => ({ name: $('#f-name').value, alias: $('#f-alias').value, part: $('#f-part').value, eq: $('#f-eq').value, type: $('#f-type').value, notes: $('#f-notes').value });
+
+/* finishing */
+async function finish() {
+  const w = state.active;
+  const open = w.exercises.flatMap(e => e.sets).filter(s => !s.done).length;
+  const doneCount = w.exercises.flatMap(e => e.sets).filter(s => s.done).length;
+  if (!doneCount) { toast('Tick at least one set first'); return; }
+  if (open) {
+    const c = await choose(`${open} set${open > 1 ? 's' : ''} not ticked`, [
+      { label: `Finish and discard the ${open} unticked`, value: 'drop' },
+      { label: 'Keep going', value: null }]);
+    if (c !== 'drop') return;
+  }
+  w.exercises.forEach(e => e.sets = e.sets.filter(s => s.done));
+  w.exercises = w.exercises.filter(e => e.sets.length);
+  w.endedAt = Date.now();
+  state.history.push(w);
+  const tpl = state.templates.find(t => t.id === w.templateId);
+  if (tpl?.planned) tpl.planned.doneWorkoutId = w.id;
+  state.active = null; ui.editing = null; ui.tab = 'history'; ui.histOpen = w.id;
+  flush(); render();
+  toast(`Saved · ${workoutVolume(w, state.exercises).toLocaleString('en-AU')} kg`);
+}
+
+/* ---------- click routing ---------- */
+const H = {
+  tab: el => { ui.tab = el.dataset.tab; },
+  resume: () => { ui.editing = 'active'; },
+  'start-empty': async () => {
+    if (state.active && !await confirmBox('Workout already running', 'Resume it, or discard it and start a new one?', 'Resume')) { return; }
+    if (!state.active) startWorkout(null);
+    ui.editing = 'active';
+  },
+  'tpl-start': async el => {
+    if (state.active) { if (!await confirmBox('A workout is already running', 'Resume it instead? Finish or cancel it first to start another.', 'Resume')) return; ui.editing = 'active'; return; }
+    startWorkout(state.templates.find(t => t.id === el.dataset.id)); ui.editing = 'active';
+  },
+  'tpl-new': async () => { const n = await askText('Template name'); if (!n) return; ui.draft = { id: uid(), name: n.trim(), folderId: null, exercises: [], isNew: true }; ui.editing = 'template'; },
+  'tpl-menu': async el => {
+    const t = state.templates.find(x => x.id === el.dataset.id);
+    const v = await choose(t.name, [{ label: 'Start workout', value: 'start' }, { label: 'Edit', value: 'edit' }, { label: 'Rename', value: 'rename' }, { label: 'Move to folder', value: 'move' }, { label: 'Duplicate', value: 'dup' }, { label: 'Delete', value: 'del', danger: true }]);
+    if (v === 'start') return H['tpl-start'](el);
+    if (v === 'edit') { ui.draft = clone(t); ui.editing = 'template'; }
+    if (v === 'rename') { const n = await askText('Name', t.name); if (n) t.name = n.trim(); }
+    if (v === 'move') {
+      const f = await choose('Move to', [{ label: 'No folder', value: '' }, ...state.folders.map(f => ({ label: f.name, value: f.id }))]);
+      if (f !== null) t.folderId = f || null;
+    }
+    if (v === 'dup') { const c = clone(t); c.id = uid(); c.name += ' copy'; delete c.planned; state.templates.push(c); }
+    if (v === 'del' && await confirmBox('Delete template?', t.name, 'Delete', true)) state.templates = state.templates.filter(x => x !== t);
+    save();
+  },
+  'folder-new': async () => { const n = await askText('Folder name'); if (n) { state.folders.push({ id: uid(), name: n.trim() }); save(); } },
+  'folder-toggle': el => { ui.open[el.dataset.id] = ui.open[el.dataset.id] === false; },
+  'folder-menu': async el => {
+    const f = state.folders.find(x => x.id === el.dataset.id);
+    const v = await choose(f.name, [{ label: 'Rename', value: 'rename' }, { label: 'Delete folder (keeps templates)', value: 'del', danger: true }]);
+    if (v === 'rename') { const n = await askText('Folder name', f.name); if (n) f.name = n.trim(); }
+    if (v === 'del') { state.templates.forEach(t => { if (t.folderId === f.id) t.folderId = null; }); state.folders = state.folders.filter(x => x !== f); }
+    save();
+  },
+  'hist-toggle': el => { ui.histOpen = ui.histOpen === el.dataset.id ? null : el.dataset.id; },
+  'hist-copy': async el => {
+    const w = state.history.find(x => x.id === el.dataset.id);
+    const text = toText(w, state.exercises, { summary: `${Math.round((w.endedAt - w.startedAt) / 60000)} min · ${workoutVolume(w, state.exercises)} kg volume` });
+    try { await navigator.clipboard.writeText(text); toast('Copied'); } catch { await ask(`<h3>Copy this</h3><textarea class="txt" rows="12">${esc(text)}</textarea><div class="row end"><button class="btn" data-act="m-cancel">Close</button></div>`); }
+  },
+  'hist-template': async el => {
+    const w = state.history.find(x => x.id === el.dataset.id);
+    const n = await askText('Template name', w.name); if (!n) return;
+    state.templates.push({ id: uid(), name: n.trim(), folderId: null, exercises: clone(w.exercises).map(e => ({ ...e, id: uid(), sets: e.sets.map(s => ({ ...s, id: uid(), done: false, tMin: s.reps, tMax: s.reps, reps: null })) })) });
+    save(); toast('Template saved');
+  },
+  'hist-again': async el => {
+    if (state.active) { toast('Finish the current workout first'); return; }
+    const w = state.history.find(x => x.id === el.dataset.id);
+    startWorkout({ name: w.name, id: null, exercises: clone(w.exercises).map(e => ({ ...e, sets: e.sets.map(s => ({ ...s, tMin: s.reps, tMax: s.reps, reps: null })) })) });
+    ui.editing = 'active';
+  },
+  'hist-del': async el => { if (await confirmBox('Delete this workout?', 'This cannot be undone.', 'Delete', true)) { state.history = state.history.filter(x => x.id !== el.dataset.id); ui.histOpen = null; save(); } },
+  part: el => { ui.part = el.dataset.p; },
+  'ex-new': async () => { await exerciseForm(null); },
+  'ex-edit': async el => { await exerciseForm(exById(el.dataset.id)); },
+  'import-text': async () => {
+    const r = await ask(`<h3>Paste workout text</h3><label>Name<input class="txt" id="i-name" placeholder="e.g. Upper A"></label><label>Date (YYYY-MM-DD)<input class="txt" id="i-date" value="${new Date().toISOString().slice(0, 10)}"></label>
+      <textarea class="txt" id="i-text" rows="10" placeholder="### Bench Press (Barbell)&#10;- 80 x 5 (x3)"></textarea>
+      <div class="row end"><button class="btn ghost" data-act="m-cancel">Cancel</button><button class="btn" data-act="i-ok">Import</button></div>`);
+    if (!r) return;
+    const { tpl, errors, created } = addPlanned(r.name.trim() || 'Imported', r.date.trim(), '', r.text);
+    save();
+    toast(errors.length ? `Imported with ${errors.length} line(s) I couldn't read` : `Imported ${tpl.exercises.length} exercises${created.length ? `, ${created.length} new` : ''}`);
+    if (errors.length) await ask(`<h3>Couldn't read</h3><pre>${esc(errors.join('\n'))}</pre><div class="row end"><button class="btn" data-act="m-cancel">OK</button></div>`);
+    ui.tab = 'workout';
+  },
+  export: () => {
+    flush();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' }));
+    const d = new Date(); a.download = `gym-log-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`; a.click();
+  },
+  'import-file': () => $('#file').click(),
+  persist: async () => { const ok = navigator.storage?.persist ? await navigator.storage.persist() : false; toast(ok ? 'Done: the phone will keep your data' : 'The phone did not agree (it may still be fine)'); persistInfo(); },
+  reset: async () => { if (await confirmBox('Erase everything?', 'All workouts, templates and exercises on this phone will be deleted.', 'Erase', true)) { localStorage.removeItem('gymlog.v1'); location.reload(); } },
+  /* editor */
+  'ed-cancel': async () => {
+    if (ui.editing === 'active') {
+      const v = await choose('Leave this workout?', [{ label: 'Keep it and go back', value: 'back' }, { label: 'Discard workout', value: 'discard', danger: true }]);
+      if (v === 'discard') { state.active = null; ui.editing = null; }
+      else if (v === 'back') ui.editing = null;
+    } else { ui.editing = null; ui.draft = null; }
+    save();
+  },
+  'ed-finish': () => finish(),
+  'ed-save': () => {
+    const d = ui.draft; delete d.isNew;
+    const i = state.templates.findIndex(t => t.id === d.id);
+    if (i >= 0) state.templates[i] = d; else state.templates.push(d);
+    ui.editing = null; ui.draft = null; save(); toast('Template saved');
+  },
+  'ex-add': () => addExercises(),
+  'pick-ex': el => pushExercise(el.dataset.id),
+  'pick-new': async () => { closeModal(); const ex = await exerciseForm(null); if (ex && ex !== 'deleted') pushExercise(ex.id); },
+  'ex-menu': el => exMenu(el.dataset.e),
+  'set-add': el => {
+    const e = findEx(el.dataset.e), last = e.sets[e.sets.length - 1];
+    e.sets.push(newSet({ weight: last?.weight ?? null, tMin: last?.tMin ?? null, tMax: last?.tMax ?? null, amrap: false, timeSec: mode() === 'template' ? last?.timeSec ?? null : null }));
+    save();
+  },
+  'set-del': el => { const e = findEx(el.dataset.e); e.sets = e.sets.filter(s => s.id !== el.dataset.s); save(); },
+  'set-type': async el => {
+    const e = findEx(el.dataset.e), s = findSet(e, el.dataset.s);
+    const v = await choose('Set type', [{ label: 'Normal set', value: 'normal' }, { label: 'W · Warm-up', value: 'warmup' }, { label: 'D · Drop set', value: 'drop' }, { label: 'F · Failure', value: 'failure' }, { label: 'Delete set', value: 'del', danger: true }]);
+    if (!v) return;
+    if (v === 'del') e.sets = e.sets.filter(x => x !== s); else s.type = v;
+    save();
+  },
+  'use-prev': el => {
+    const e = findEx(el.dataset.e), s = findSet(e, el.dataset.s);
+    const p = previousSets(state.history, e.exId)[+el.dataset.j];
+    if (!p) return;
+    s.weight = p.weight; s.reps = p.reps; s.timeSec = p.timeSec; save();
+  },
+  'set-done': el => {
+    const e = findEx(el.dataset.e), s = findSet(e, el.dataset.s), type = exById(e.exId)?.type;
+    if (!s.done) {
+      const p = previousSets(state.history, e.exId)[e.sets.indexOf(s)];
+      if (type === 'Time') { if (s.timeSec == null) s.timeSec = p?.timeSec ?? null; if (s.timeSec == null) { toast('Enter the time first'); return; } }
+      else {
+        if (s.weight == null && type === 'Weight & reps') s.weight = p?.weight ?? null;
+        if (s.reps == null) s.reps = (s.tMin != null ? s.tMin : null) ?? p?.reps ?? null;
+        if (s.reps == null || (type === 'Weight & reps' && s.weight == null)) { toast('Enter the numbers first'); return; }
+        if (s.weight == null) s.weight = 0;
+      }
+    }
+    s.done = !s.done; save();
+  },
+  'm-cancel': () => closeModal(null),
+  'm-yes': () => closeModal(true),
+  'm-pick': el => closeModal(+el.dataset.i),
+  'm-text-ok': () => closeModal($('#m-text').value),
+  'f-save': () => closeModal(formVals()),
+  'f-archive': () => closeModal({ archive: true }),
+  'f-del': async () => { const r = ui.modalResolve; ui.modalResolve = null; closeModal(); if (await confirmBox('Delete exercise?', 'This cannot be undone.', 'Delete', true)) r({ del: true }); else r(null); },
+  'i-ok': () => closeModal({ name: $('#i-name').value, date: $('#i-date').value, text: $('#i-text').value }),
+};
+
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const h = H[el.dataset.act];
+  if (!h) return;
+  const modalAct = el.dataset.act.startsWith('m-') || el.dataset.act.startsWith('f-') || el.dataset.act === 'i-ok' || el.dataset.act === 'pick-ex' || el.dataset.act === 'pick-new';
+  await h(el);
+  if (el.dataset.act === 'pick-ex') return;
+  if (modalAct && !$('#modal').hidden && el.dataset.act !== 'm-pick') { /* keep open for forms handled above */ }
+  render();
+});
+
+/* field edits (no re-render so the keyboard stays up) */
+document.addEventListener('change', e => {
+  const el = e.target, f = el.dataset.f;
+  if (el.id === 'ex-search') return;
+  if (el.id === 'set-bar') { state.settings.bar = parseFloat(el.value) || 20; save(); return; }
+  if (el.id === 'set-plates') { const p = el.value.split(/[ ,;]+/).map(Number).filter(n => n > 0); if (p.length) state.settings.plates = p; save(); return; }
+  if (el.id === 'file') { importFile(el.files[0]); return; }
+  if (!f) return;
+  const w = cur(); if (!w) return;
+  if (f === 'wname') { w.name = el.value; save(); return; }
+  const card = el.closest('[data-ex]'); const ex = w.exercises.find(x => x.id === card.dataset.ex);
+  const s = ex.sets.find(x => x.id === el.dataset.s);
+  const num = v => { const n = parseFloat(String(v).replace(',', '.')); return Number.isNaN(n) ? null : n; };
+  if (f === 'weight') s.weight = num(el.value);
+  else if (f === 'rpe') s.rpe = num(el.value);
+  else if (f === 'timeSec') { s.timeSec = parseTime(el.value); el.value = s.timeSec != null ? fmtTime(s.timeSec) : ''; }
+  else if (f === 'reps') {
+    if (mode() === 'template') {
+      const r = parseRepsText(el.value);
+      if (r) Object.assign(s, r, { reps: null }); else if (!el.value.trim()) Object.assign(s, { tMin: null, tMax: null, amrap: false });
+      el.value = fmtRepsPlan(s);
+    } else s.reps = num(el.value) != null ? Math.round(num(el.value)) : null;
+  }
+  save();
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'ex-search') { ui.search = e.target.value; const pos = e.target.selectionStart; render(); const i = $('#ex-search'); i.focus(); i.setSelectionRange(pos, pos); }
+});
+async function importFile(file) {
+  if (!file) return;
+  try {
+    const d = JSON.parse(await file.text());
+    if (!d.exercises || !d.history) throw new Error('not a Gym Log backup');
+    if (!await confirmBox('Restore backup?', `${d.history.length} workouts, ${d.exercises.length} exercises. This replaces what is on this phone.`, 'Restore', true)) return;
+    replaceAll(d); toast('Restored'); render();
+  } catch (err) { toast('Could not read that file: ' + err.message); }
+}
+async function persistInfo() {
+  const el = $('#persist'); if (!el) return;
+  const p = navigator.storage?.persisted ? await navigator.storage.persisted() : false;
+  el.textContent = p ? 'The phone has agreed to keep your data.' : 'Not locked in yet. Tap below, and install to the home screen for best results.';
+}
+new MutationObserver(() => persistInfo()).observe(document.getElementById('app'), { childList: true });
+
+/* ---------- boot ---------- */
+(async function boot() {
+  load();
+  try { await seed(); } catch (e) { console.error(e); $('#app').innerHTML = '<main><p>Could not load starter data. Open once while online.</p></main>'; return; }
+  if (state.active) ui.editing = null;
+  render();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);
+  navigator.storage?.persist?.();
+})();

@@ -1,0 +1,414 @@
+[
+ {
+  "id": "ex01",
+  "name": "Bird Dog",
+  "aliases": [
+   "Bird dog"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex02",
+  "name": "Seated Leg Curl (Machine)",
+  "aliases": [
+   "Single Seated Leg Curl",
+   "Seated leg curl"
+  ],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": "Single leg. Resting leg down near the seat for a bigger stretch."
+ },
+ {
+  "id": "ex03",
+  "name": "Copenhagen Plank",
+  "aliases": [
+   "Copenhagen Plank (timed)",
+   "Copenhagen"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Time",
+  "bodyPart": "Core",
+  "notes": "Time is per side."
+ },
+ {
+  "id": "ex04",
+  "name": "Face Pull (Cable)",
+  "aliases": [
+   "Face pull"
+  ],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Shoulders",
+  "notes": "Half-kneeling for stability. Condo stack: 68lb = 30.8kg, 73lb = 33.1kg, 77lb = 34.9kg."
+ },
+ {
+  "id": "ex05",
+  "name": "Back Extension",
+  "aliases": [
+   "Back extension",
+   "Hyperextension"
+  ],
+  "equipment": "Other",
+  "type": "Bodyweight",
+  "bodyPart": "Back",
+  "notes": "Log added plate as BW+N."
+ },
+ {
+  "id": "ex06",
+  "name": "Reverse Crunch",
+  "aliases": [
+   "Reverse crunch"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex07",
+  "name": "Lying Leg Curl (Machine)",
+  "aliases": [
+   "Lying leg curl"
+  ],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex08",
+  "name": "Farmers Carry (Dumbbell)",
+  "aliases": [
+   "Farmers Carry Single Arm",
+   "Farmers carry",
+   "Suitcase carry"
+  ],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Full body",
+  "notes": "Single arm. Reps = lengths of the condo gym."
+ },
+ {
+  "id": "ex09",
+  "name": "Hanging Knee Raise",
+  "aliases": [
+   "Hanging knee raise",
+   "Captain's chair knee raise"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": "No swinging; curl the pelvis up."
+ },
+ {
+  "id": "ex10",
+  "name": "Bear Crawl Shoulder Tap",
+  "aliases": [
+   "Bear crawl shoulder taps",
+   "Bear crawl taps"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex11",
+  "name": "Glute Drive (Machine)",
+  "aliases": [
+   "Glute drive",
+   "Hip thrust machine"
+  ],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": "Ribs down, no arch at the top."
+ },
+ {
+  "id": "ex12",
+  "name": "Goblet Squat (Kettlebell)",
+  "aliases": [
+   "Goblet squat"
+  ],
+  "equipment": "Kettlebell",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": "25kg kettlebell is the condo ceiling; progress with pauses."
+ },
+ {
+  "id": "ex13",
+  "name": "Calf Press (Machine)",
+  "aliases": [
+   "Calf Press - Seated Leg Press Machine - Single Leg",
+   "Calf press",
+   "Single-leg calf press"
+  ],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": "On the leg press, per leg, full range."
+ },
+ {
+  "id": "ex14",
+  "name": "Plank",
+  "aliases": [
+   "Front plank"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Time",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex15",
+  "name": "Lateral Raise (Cable)",
+  "aliases": [
+   "Lateral raise",
+   "Cable lateral raise"
+  ],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Shoulders",
+  "notes": "Condo stack in lb: 18lb = 8.1kg, 21lb = 9.5kg, 23lb = 10.4kg."
+ },
+ {
+  "id": "ex16",
+  "name": "Dead Bug",
+  "aliases": [
+   "Dead bug"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Core",
+  "notes": ""
+ },
+ {
+  "id": "ex17",
+  "name": "Step Down",
+  "aliases": [
+   "Step down",
+   "Step-down"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Legs",
+  "notes": "Knee check: stop if the front of the knee aches."
+ },
+ {
+  "id": "ex18",
+  "name": "Bicep Curl (Dumbbell)",
+  "aliases": [
+   "Bicep curl",
+   "DB curl",
+   "Dumbbell curl"
+  ],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Arms",
+  "notes": "Weight is per hand."
+ },
+ {
+  "id": "ex19",
+  "name": "Pallof Press (Cable)",
+  "aliases": [
+   "Pallof press",
+   "Pallof"
+  ],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Core",
+  "notes": "Reps per side, 2-sec hold. Condo stack: 32lb = 14.5kg, 36lb = 16.3kg, 41lb = 18.6kg."
+ },
+ {
+  "id": "ex20",
+  "name": "Scapular Pull Up",
+  "aliases": [
+   "Scapular Pullups",
+   "Scap pull-up",
+   "Scapular pull-up"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex21",
+  "name": "Tricep Pushdown (Cable)",
+  "aliases": [
+   "Tricep Cable Pull Down (one arm)",
+   "Tricep pulldown",
+   "Tricep pushdown"
+  ],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Arms",
+  "notes": "One arm. Condo cable stack is in lb: 27lb = 12.2kg, 32lb = 14.5kg, 36lb = 16.3kg."
+ },
+ {
+  "id": "ex22",
+  "name": "Single Leg Press (Machine)",
+  "aliases": [
+   "Single Leg Press Machine",
+   "Single-leg press",
+   "Single leg press"
+  ],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": "Per leg. Stop at 90° knee bend."
+ },
+ {
+  "id": "ex23",
+  "name": "Dead Hang",
+  "aliases": [
+   "Hang",
+   "Bar hang"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Time",
+  "bodyPart": "Arms",
+  "notes": ""
+ },
+ {
+  "id": "ex24",
+  "name": "Standing Shoulder Press (Dumbbell)",
+  "aliases": [
+   "Standing Shoulder Press",
+   "Shoulder press",
+   "Overhead press",
+   "OHP"
+  ],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Shoulders",
+  "notes": "Weight is per hand"
+ },
+ {
+  "id": "ex25",
+  "name": "Bench Press (Barbell)",
+  "aliases": [
+   "Bench",
+   "Bench press",
+   "Barbell bench"
+  ],
+  "equipment": "Barbell",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex26",
+  "name": "Pull Up",
+  "aliases": [
+   "Pull-up",
+   "Pullup"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex27",
+  "name": "Inverted Row",
+  "aliases": [
+   "Australian pull-up",
+   "Australian pull up",
+   "Bodyweight row"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex28",
+  "name": "Chest Dip",
+  "aliases": [
+   "Dip",
+   "Dips"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex29",
+  "name": "Chest Press (Machine)",
+  "aliases": [
+   "Machine chest press"
+  ],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Chest",
+  "notes": ""
+ },
+ {
+  "id": "ex30",
+  "name": "Chin Up",
+  "aliases": [
+   "Chin-up",
+   "Chinup"
+  ],
+  "equipment": "Bodyweight",
+  "type": "Bodyweight",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex31",
+  "name": "Seated Row (Machine)",
+  "aliases": [
+   "Seated row",
+   "Seated Row (Cable)",
+   "Cable row"
+  ],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex32",
+  "name": "Lat Pulldown (Cable)",
+  "aliases": [
+   "Lat pulldown",
+   "Cable lat pulldown",
+   "Pulldown"
+  ],
+  "equipment": "Cable",
+  "type": "Weight & reps",
+  "bodyPart": "Back",
+  "notes": ""
+ },
+ {
+  "id": "ex33",
+  "name": "Romanian Deadlift (Dumbbell)",
+  "aliases": [
+   "DB RDL",
+   "RDL",
+   "Dumbbell RDL"
+  ],
+  "equipment": "Dumbbell",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ },
+ {
+  "id": "ex34",
+  "name": "Leg Press (Machine)",
+  "aliases": [
+   "Leg press"
+  ],
+  "equipment": "Machine",
+  "type": "Weight & reps",
+  "bodyPart": "Legs",
+  "notes": ""
+ }
+]
