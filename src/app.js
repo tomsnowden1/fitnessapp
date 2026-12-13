@@ -79,7 +79,7 @@ function tabWorkout() {
     const open = f ? ui.open[f.id] !== false : true;
     return `<div class="folder">${f ? `<div class="fhead"><button class="link" data-act="folder-toggle" data-id="${f.id}">${open ? '▾' : '▸'} ${esc(f.name)} <small>(${items.length})</small></button><button class="icon" data-act="folder-menu" data-id="${f.id}">⋯</button></div>` : ''}${open ? items.map(tplCard).join('') || '<div class="sub pad">Empty folder</div>' : ''}</div>`;
   };
-  return `<header><h1>Workout</h1></header><main>
+  return `<header><h1>Workout</h1>${state.settings.syncKey ? '<button class="btn small ghost" data-act="sync-now">↻ Sync now</button>' : ''}</header><main>
     <button class="btn big" data-act="start-empty">＋ Start empty workout</button>
     ${planned.length ? `<h2>Planned</h2>${planned.map(tplCard).join('')}` : ''}
     <div class="row between"><h2>Templates</h2><span><button class="btn small ghost" data-act="folder-new">＋ Folder</button> <button class="btn small ghost" data-act="tpl-new">＋ Template</button></span></div>
@@ -723,23 +723,24 @@ document.addEventListener('contextmenu', e => { if (e.target.closest('.exhead, .
   runSync(false);
   addEventListener('online', () => runSync(false));
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && Date.now() - (syncState(state).lastOk || 0) > 10 * 60000) runSync(false);
+    if (!document.hidden && syncState(state).queue.length) runSync(false);
   });
 })();
 
 /* ---------- Notion sync ---------- */
 function syncStatus() {
   const s = syncState(state);
-  if (!state.settings.syncKey) return 'Off. Enter the passcode to pull Planned workouts from Notion and send finished ones back.';
-  const t = s.lastOk ? new Date(s.lastOk) : null;
-  const when = t ? `${fmtDate(t)} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` : 'not yet';
-  return `Last synced: ${when}.` + (s.queue.length ? ` ${s.queue.length} workout${s.queue.length > 1 ? 's' : ''} waiting to send.` : ' Nothing waiting to send.')
-    + (s.lastError ? ` Last problem: ${esc(s.lastError)}.` : '') + ' Syncs by itself when the app opens and when signal returns.';
+  if (!state.settings.syncKey) return 'Off. Enter the passcode to send finished workouts to Notion and fetch Planned ones.';
+  const t = s.lastPull ? new Date(s.lastPull) : null;
+  const when = t ? `${fmtDate(t)} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` : 'never';
+  return `Finished workouts go to Notion by themselves (when there's signal). Tap Sync now to get new Planned workouts from Notion. Last fetched: ${when}.`
+    + (s.queue.length ? ` ${s.queue.length} workout${s.queue.length > 1 ? 's' : ''} waiting to send.` : '')
+    + (s.lastError ? ` Last problem: ${esc(s.lastError)}.` : '');
 }
 async function runSync(manual) {
   if (!state.settings.syncKey) { if (manual) toast('Enter the passcode first'); return; }
   if (manual) toast('Syncing…');
-  const r = await syncNow(state, save);
+  const r = await syncNow(state, save, { pull: manual });
   if (r.skipped === 'offline') { if (manual) toast("No signal. I'll sync when it's back"); return; }
   if (r.skipped) return;
   if (r.error) { if (manual) toast(`Sync failed: ${r.error}`); }

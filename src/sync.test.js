@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { mergePlanned, mergeExercises, donePayload, backfill, enqueue, workoutPRs } from './sync.js';
+import { mergePlanned, mergeExercises, donePayload, enqueue, workoutPRs } from './sync.js';
 import { addPlannedTo } from './sync.testutil.js';
 import { newSet, uid } from './lib.js';
 
@@ -95,12 +95,8 @@ test('donePayload: text in the Gym Log format with summary, PRs and linked exerc
   assert.deepEqual(workoutPRs(old, s.history, s.exercises), [], 'first session is not a PR');
 });
 
-test('backfill queues only the last 8 weeks, once', () => {
+test('enqueue never duplicates', () => {
   const s = fresh();
-  const now = Date.parse('2026-12-13T10:00:00');
-  s.history.push(workout(s, now - 70 * 864e5, [[80, 5]]), workout(s, now - 10 * 864e5, [[80, 5]]), workout(s, now - 2 * 864e5, [[80, 5]]));
-  assert.equal(backfill(s, now), 2);
-  enqueue(s, s.history[2].id);
-  assert.equal(s.sync.queue.length, 2, 'no duplicates');
-  assert.equal(backfill(s, now), 0);
+  enqueue(s, 'a'); enqueue(s, 'a'); enqueue(s, 'b');
+  assert.deepEqual(s.sync.queue, ['a', 'b']);
 });

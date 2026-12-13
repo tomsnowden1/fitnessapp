@@ -4,10 +4,9 @@ import { templateFromText, findExercise, toText, workoutVolume, uid, fmtNum, fmt
 import { personalRecords } from './stats.js';
 
 export const SYNC_URL = 'https://gymlog-sync.tomsnowden1.workers.dev';
-export const BACKFILL_DAYS = 56; // first sync also sends the last 8 weeks of history
 
 export function syncState(state) {
-  state.sync ||= { queue: [], lastOk: null, lastError: null, backfilled: false };
+  state.sync ||= { queue: [], lastOk: null, lastPull: null, lastError: null };
   return state.sync;
 }
 
@@ -98,16 +97,6 @@ export function enqueue(state, id) {
   if (!s.queue.includes(id)) s.queue.push(id);
 }
 
-// First sync only: queue the last 8 weeks so Claude sees recent training.
-export function backfill(state, now = Date.now()) {
-  const s = syncState(state);
-  if (s.backfilled) return 0;
-  const from = now - BACKFILL_DAYS * 864e5;
-  const list = state.history.filter(w => w.startedAt >= from && !w.notionId).sort((a, b) => a.startedAt - b.startedAt);
-  list.forEach(w => enqueue(state, w.id));
-  s.backfilled = true;
-  return list.length;
-}
 
 /* ---------- network ---------- */
 let running = null;
@@ -123,8 +112,9 @@ async function call(key, path, body) {
   return j;
 }
 
-// Send queued workouts, then pull exercises and Planned workouts. Safe to call often: runs once at a time.
-export function syncNow(state, save) {
+// Send queued workouts; with pull, also fetch exercises and Planned workouts (the Sync now button).
+// Safe to call often: runs once at a time. Old history is never sent: only workouts finished from now on.
+export function syncNow(state, save, { pull = false } = {}) {
   if (running) return running;
   running = (async () => {
     const s = syncState(state);
@@ -133,7 +123,6 @@ export function syncNow(state, save) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return { skipped: 'offline' };
     const out = { sent: 0, planned: null, exercises: 0 };
     try {
-      backfill(state);
       for (const id of [...s.queue]) {
         const w = state.history.find(h => h.id === id);
         if (!w) { s.queue = s.queue.filter(x => x !== id); continue; }
@@ -143,9 +132,11 @@ export function syncNow(state, save) {
         out.sent++;
         save();
       }
-      out.exercises = mergeExercises(state.exercises, (await call(key, '/exercises')).exercises);
-      out.planned = mergePlanned(state, (await call(key, '/planned')).planned);
-      s.lastOk = Date.now(); s.lastError = null;
+      if (pull) {
+        out.exercises = mergeExercises(state.exercises, (await call(key, '/exercises')).exercises);
+        out.planned = mergePlanned(state, (await call(key, '/planned')).planned);
+      }
+      s.lastOk = Date.now(); if (pull) s.lastPull = s.lastOk; s.lastError = null;
     } catch (e) {
       s.lastError = e.message || String(e);
       out.error = s.lastError;
